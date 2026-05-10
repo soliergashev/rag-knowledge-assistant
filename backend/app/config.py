@@ -1,0 +1,40 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    OPENAI_API_KEY: str
+
+    OPENROUTER_API_KEY: str
+    OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
+    CHAT_MODEL: str = "openai/gpt-4o-mini"
+    MAX_TOOL_TURNS: int = 3
+
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+    EMBEDDING_DIM: int = 1536
+    CHUNK_SIZE: int = 1000
+    CHUNK_OVERLAP: int = 200
+    RETRIEVAL_TOP_K: int = 5
+
+    STORAGE_BUCKET: str = "documents"
+    MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024  # 5 MiB
+    ALLOWED_EXTENSIONS: list[str] = [".md", ".txt"]
+
+    SUPABASE_URL: str
+    SUPABASE_ANON_KEY: str
+    SUPABASE_SERVICE_ROLE_KEY: str
+    SUPABASE_JWT_SECRET: str | None = None
+
+    LANGSMITH_API_KEY: str | None = None
+    LANGSMITH_PROJECT: str = "rag-masterclass-m2"
+    LANGSMITH_TRACING: bool = True
+
+    CORS_ORIGINS: list[str] = ["http://localhost:5173"]
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

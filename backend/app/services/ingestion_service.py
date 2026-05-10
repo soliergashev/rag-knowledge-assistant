@@ -1,0 +1,259 @@
+import logging
+from uuid import UUID
+
+from langsmith import traceable
+
+from app.config import get_settings
+from app.db.supabase_client import get_user_supabase
+from app.services.embedding_service import embed_batch
+from app.services.hashing_service import compute_content_hash
+from app.tracing import get_openai_client
+
+logger = logging.getLogger(__name__)
+
+
+_SEPARATORS: tuple[str, ...] = ("\n\n", "\n", ". ", " ")
+
+
+def chunk_with_hashes(
+    text: str, *, chunk_size: int, overlap: int
+) -> list[tuple[str, str]]:
+    """Chunk + hash in one call. Hash is over UTF-8 bytes of each chunk."""
+    return [
+        (c, compute_content_hash(c.encode("utf-8")))
+        for c in chunk_text(text, chunk_size=chunk_size, overlap=overlap)
+    ]
+
+
+def chunk_text(text: str, *, chunk_size: int, overlap: int) -> list[str]:
+    """Recursive character splitter.
+
+    Greedily fills `chunk_size`, preferring to break at the highest-priority
+    separator that ends inside the window. Falls back to a hard slice when no
+    separator fits. Advances by `chunk_size - overlap` to maintain overlap.
+    """
+    text = text.strip()
+    if not text:
+        return []
+    if len(text) <= chunk_size:
+        return [text]
+
+    chunks: list[str] = []
+    cursor = 0
+    n = len(text)
+
+    while cursor < n:
+        end = min(cursor + chunk_size, n)
+        if end == n:
+            chunks.append(text[cursor:end])
+            break
+
+        cut = end
+        for sep in _SEPARATORS:
+            idx = text.rfind(sep, cursor, end)
+            if idx > cursor:
+                cut = idx + len(sep)
+                break
+
+        chunks.append(text[cursor:cut])
+        cursor = max(cut - overlap, cursor + 1)
+
+    return chunks
+
+
+@traceable(run_type="chain", name="process_document")
+def process_document(
+    *,
+    document_id: UUID,
+    user_id: str,
+    user_jwt: str,
+) -> None:
+    """Background pipeline: chunking → embedding → chunk inserts → status='ready'.
+
+    Builds its own user-scoped Supabase client from the captured JWT so the
+    function is independent of the request lifecycle and works as a
+    BackgroundTask.
+    """
+    settings = get_settings()
+    user_sb = get_user_supabase(user_jwt)
+    openai_client = get_openai_client()
+    doc_id_str = str(document_id)
+
+    try:
+        user_sb.table("documents").update({"status": "chunking"}).eq(
+            "id", doc_id_str
+        ).execute()
+
+        doc = (
+            user_sb.table("documents")
+            .select("storage_path")
+            .eq("id", doc_id_str)
+            .single()
+            .execute()
+            .data
+        )
+        blob = user_sb.storage.from_(settings.STORAGE_BUCKET).download(
+            doc["storage_path"]
+        )
+        text = blob.decode("utf-8", errors="replace")
+
+        chunks = chunk_with_hashes(
+            text, chunk_size=settings.CHUNK_SIZE, overlap=settings.CHUNK_OVERLAP
+        )
+        if not chunks:
+            raise ValueError("document produced zero chunks")
+
+        user_sb.table("documents").update({"status": "embedding"}).eq(
+            "id", doc_id_str
+        ).execute()
+
+        contents = [c for c, _ in chunks]
+        embeddings = embed_batch(openai_client, contents, settings.EMBEDDING_MODEL)
+
+        rows = [
+            {
+                "document_id": doc_id_str,
+                "user_id": user_id,
+                "chunk_index": i,
+                "content": c,
+                "content_hash": h,
+                "embedding": e,
+            }
+            for i, ((c, h), e) in enumerate(
+                zip(chunks, embeddings, strict=True)
+            )
+        ]
+        user_sb.table("document_chunks").insert(rows).execute()
+
+        user_sb.table("documents").update(
+            {"status": "ready", "chunk_count": len(chunks), "error": None}
+        ).eq("id", doc_id_str).execute()
+
+    except Exception as e:
+        logger.exception("ingestion failed for %s", document_id)
+        user_sb.table("documents").update(
+            {"status": "failed", "error": str(e)[:500]}
+        ).eq("id", doc_id_str).execute()
+
+
+@traceable(run_type="chain", name="process_document_incremental")
+def process_document_incremental(
+    *,
+    document_id: UUID,
+    user_id: str,
+    user_jwt: str,
+) -> dict:
+    """Re-ingest a document by diffing chunks against the existing set.
+
+    Reuses embeddings keyed by chunk content hash. Only chunks whose hash
+    isn't in the existing set get re-embedded. Returns
+    `{"unchanged": N, "new": M, "removed": K}` for tracing.
+
+    Failure mode (per 3.2 plan): if the embedding step fails, the document is
+    marked `failed` and the original chunks are preserved (we delete-then-insert
+    only after embeddings are computed). If the insert fails after the delete,
+    chunks are gone but the storage object is intact and the user can re-upload.
+    """
+    settings = get_settings()
+    user_sb = get_user_supabase(user_jwt)
+    openai_client = get_openai_client()
+    doc_id_str = str(document_id)
+
+    try:
+        existing = (
+            user_sb.table("document_chunks")
+            .select("content_hash, embedding")
+            .eq("document_id", doc_id_str)
+            .execute()
+            .data
+        ) or []
+        old_count = len(existing)
+        hash_to_embedding: dict[str, list[float]] = {
+            r["content_hash"]: r["embedding"]
+            for r in existing
+            if r.get("content_hash")
+        }
+
+        user_sb.table("documents").update({"status": "chunking"}).eq(
+            "id", doc_id_str
+        ).execute()
+
+        doc = (
+            user_sb.table("documents")
+            .select("storage_path")
+            .eq("id", doc_id_str)
+            .single()
+            .execute()
+            .data
+        )
+        blob = user_sb.storage.from_(settings.STORAGE_BUCKET).download(
+            doc["storage_path"]
+        )
+        text = blob.decode("utf-8", errors="replace")
+
+        new_chunks = chunk_with_hashes(
+            text, chunk_size=settings.CHUNK_SIZE, overlap=settings.CHUNK_OVERLAP
+        )
+        if not new_chunks:
+            raise ValueError("document produced zero chunks")
+
+        user_sb.table("documents").update({"status": "embedding"}).eq(
+            "id", doc_id_str
+        ).execute()
+
+        # Partition: which new chunks need a fresh embedding vs which can
+        # reuse one from the existing set.
+        to_embed_indices = [
+            i for i, (_c, h) in enumerate(new_chunks) if h not in hash_to_embedding
+        ]
+        to_embed_texts = [new_chunks[i][0] for i in to_embed_indices]
+
+        new_embeddings: list[list[float]] = (
+            embed_batch(openai_client, to_embed_texts, settings.EMBEDDING_MODEL)
+            if to_embed_texts
+            else []
+        )
+
+        rows = []
+        embed_iter = iter(new_embeddings)
+        for i, (content, h) in enumerate(new_chunks):
+            embedding = (
+                hash_to_embedding[h] if h in hash_to_embedding else next(embed_iter)
+            )
+            rows.append(
+                {
+                    "document_id": doc_id_str,
+                    "user_id": user_id,
+                    "chunk_index": i,
+                    "content": content,
+                    "content_hash": h,
+                    "embedding": embedding,
+                }
+            )
+
+        # Replace chunks (no real transaction available in supabase-py;
+        # accept the small inconsistency window between delete and insert).
+        user_sb.table("document_chunks").delete().eq(
+            "document_id", doc_id_str
+        ).execute()
+        user_sb.table("document_chunks").insert(rows).execute()
+
+        user_sb.table("documents").update(
+            {"status": "ready", "chunk_count": len(rows), "error": None}
+        ).eq("id", doc_id_str).execute()
+
+        unchanged = len(new_chunks) - len(to_embed_indices)
+        diff = {
+            "unchanged": unchanged,
+            "new": len(to_embed_indices),
+            "removed": max(0, old_count - unchanged),
+        }
+        logger.info("incremental ingest %s: %s", document_id, diff)
+        return diff
+
+    except Exception as e:
+        logger.exception("incremental ingestion failed for %s", document_id)
+        user_sb.table("documents").update(
+            {"status": "failed", "error": str(e)[:500]}
+        ).eq("id", doc_id_str).execute()
+        return {"unchanged": 0, "new": 0, "removed": 0}

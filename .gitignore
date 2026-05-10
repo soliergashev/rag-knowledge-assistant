@@ -1,0 +1,37 @@
+# Python
+backend/venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# TypeScript incremental build cache
+*.tsbuildinfo
+
+# Env
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.bak
+*.orig
+*~
+
+# Coverage reports (if pytest-cov / vitest --coverage are enabled later)
+coverage/
+htmlcov/
+.coverage

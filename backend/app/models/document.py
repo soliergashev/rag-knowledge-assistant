@@ -1,0 +1,37 @@
+from datetime import datetime
+from enum import Enum
+from uuid import UUID
+
+from pydantic import BaseModel
+
+
+class DocumentStatus(str, Enum):
+    pending = "pending"
+    chunking = "chunking"
+    embedding = "embedding"
+    ready = "ready"
+    failed = "failed"
+
+
+class Document(BaseModel):
+    id: UUID
+    user_id: UUID
+    filename: str
+    byte_size: int
+    storage_path: str
+    status: DocumentStatus
+    error: str | None = None
+    chunk_count: int = 0
+    created_at: datetime
+    updated_at: datetime
+
+
+class DocumentOut(BaseModel):
+    id: UUID
+    filename: str
+    byte_size: int
+    status: DocumentStatus
+    error: str | None = None
+    chunk_count: int = 0
+    created_at: datetime
+    updated_at: datetime
