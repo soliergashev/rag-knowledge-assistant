@@ -1,23 +1,15 @@
-# Cloud Code Agentic RAG Masterclass
+# Agentic RAG
 
-Build an agentic RAG application from scratch by collaborating with Claude Code. Follow along with our video series using the docs in this repo.
+A full-stack Retrieval-Augmented Generation app. Upload your documents and chat with an assistant that answers from them — with streaming responses and inline citations.
 
-[![Claude Code RAG Masterclass](./video-thumbnail.png)](https://www.youtube.com/watch?v=xgPWCuqLoek)
+## Features
 
-[Watch the full video on YouTube](https://www.youtube.com/watch?v=xgPWCuqLoek)
-
-## What This Is
-
-A hands-on course where you collaborate with Claude Code to build a full-featured RAG system. You're not the one writing code—Claude is. Your job is to guide it, understand what you're building, and course-correct when needed.
-
-**You don't need to know how to code.** You do need to be technically minded and willing to learn about APIs, databases, and system architecture.
-
-## What You'll Build
-
-- **Chat interface** with threaded conversations, streaming, tool calls, and subagent reasoning
-- **Document ingestion** with drag-and-drop upload and processing status
-- **Full RAG pipeline**: chunking, embedding, hybrid search, reranking
-- **Agentic patterns**: text-to-SQL, web search, subagents with isolated context
+- **Agentic retrieval** — the LLM decides when to search your documents via tool calling, rather than retrieving blindly on every message.
+- **Chat** — threaded conversations with token-by-token streaming over SSE.
+- **Document ingestion** — drag-and-drop upload, background chunking + embedding, live processing status.
+- **Smart re-ingestion** — content-hash deduplication and incremental updates that only re-embed changed chunks.
+- **Multi-tenant security** — Postgres Row-Level Security so users only ever see their own data.
+- **Observability** — every LLM and retrieval call traced in LangSmith.
 
 ## Tech Stack
 
@@ -26,32 +18,31 @@ A hands-on course where you collaborate with Claude Code to build a full-feature
 | Frontend | React, TypeScript, Tailwind, shadcn/ui, Vite |
 | Backend | Python, FastAPI |
 | Database | Supabase (Postgres + pgvector + Auth + Storage) |
-| Doc Processing | Docling |
-| AI Models | Local (LM Studio) or Cloud (OpenAI, OpenRouter) |
+| AI Models | OpenAI (embeddings), OpenRouter (chat) |
 | Observability | LangSmith |
 
-## The 8 Modules
+## How It Works
 
-1. **App Shell** — Auth, chat UI, managed RAG with OpenAI Responses API
-2. **BYO Retrieval + Memory** — Ingestion, pgvector, switch to generic completions API
-3. **Record Manager** — Content hashing, deduplication
-4. **Metadata Extraction** — LLM-extracted metadata, filtered retrieval
-5. **Multi-Format Support** — PDF, DOCX, HTML, Markdown via Docling
-6. **Hybrid Search & Reranking** — Keyword + vector search, RRF, reranking
-7. **Additional Tools** — Text-to-SQL, web search fallback
-8. **Subagents** — Isolated context, document analysis delegation
+1. **Ingest** — documents are split into overlapping chunks, embedded, and stored in pgvector.
+2. **Retrieve** — the user's query is embedded and matched against chunks by cosine similarity (top-k).
+3. **Generate** — retrieved passages are fed to the LLM, which answers and cites its sources.
 
 ## Getting Started
 
-1. Clone this repo
-2. Install [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
-3. Open in your IDE (Cursor, VS Code, etc.)
-4. Run `claude` in the terminal
-5. Use the `/onboard` command to get started
+**Backend**
+```bash
+cd backend
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # fill in your keys
+uvicorn app.main:app --reload
+```
 
-## Docs
+**Frontend**
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-- [PRD.md](./PRD.md) — What to build (the 8 modules in detail)
-- [CLAUDE.md](./CLAUDE.md) — Context for Claude Code
-- [PROGRESS.md](./PROGRESS.md) — Track your build progress
-
+Set your Supabase, OpenAI, and OpenRouter credentials in `backend/.env`.
