@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, StringConstraints, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 Role = Literal["admin", "user"]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -71,6 +71,29 @@ class NewInvitation(BaseModel):
     id: UUID
     # Part of the link. Returned only now: the database keeps just a hash of it.
     token: str
+
+
+class ApiKeyCreate(BaseModel):
+    name: Name
+    # None: does not expire.
+    expires_in_days: Annotated[int, Field(ge=1, le=3650)] | None = None
+
+
+class ApiKeyOut(BaseModel):
+    id: UUID
+    name: str
+    prefix: str
+    # Null when that account was deleted.
+    created_by: str | None
+    created_at: datetime
+    last_used_at: datetime | None
+    expires_at: datetime | None
+
+
+class NewApiKey(BaseModel):
+    id: UUID
+    # Returned only now: the database keeps just a hash of it.
+    key: str
 
 
 class InvitationToken(BaseModel):

@@ -24,7 +24,7 @@ def get_user_supabase(jwt: str) -> Client:
 
 def get_service_supabase() -> Client:
     """Client that skips every access rule. For scripts, for the document
-    workers, and for the two steps in workspace_service that happen before a person
+    workers, for the document API, and for the two steps in workspace_service that happen before a person
     belongs to a workspace."""
     s = get_settings()
     return create_client(s.SUPABASE_URL, s.SUPABASE_SERVICE_ROLE_KEY)

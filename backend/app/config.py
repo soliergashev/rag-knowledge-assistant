@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     INGESTION_WORKERS: int = 2
     STORAGE_BUCKET: str = "documents"
     MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024  # 5 MiB
+    # The document API. Requests are counted per key, by each running backend.
+    API_REQUESTS_PER_MINUTE: int = 60
+    MAX_DOCUMENTS_PER_WORKSPACE: int = 1000
     ALLOWED_EXTENSIONS: list[str] = [".md", ".txt", ".pdf", ".docx", ".html", ".htm"]
 
     SUPABASE_URL: str

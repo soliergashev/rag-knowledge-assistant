@@ -107,11 +107,11 @@ def database(role="admin", uploads=False, owner=ME):
         members = [{"user_id": ME, "role": role, "workspaces": workspace}]
     path = f"{WORKSPACE}/{DOC}/a.txt"
     document = {
-        "id": DOC, "user_id": owner, "filename": "a.txt", "storage_path": path, "status": "ready",
+        "id": DOC, "workspace_id": WORKSPACE, "user_id": owner, "filename": "a.txt", "storage_path": path, "status": "ready",
         "content_hash": "old", "byte_size": 1, "embedding_model": "m",
         "created_at": NOW, "updated_at": NOW,
     }  # fmt: skip
-    return FakeSupabase(workspace_members=members, documents=[document])
+    return FakeSupabase(workspace_members=members, documents=[document], create_api_key=OTHER)
 
 
 @pytest.fixture
@@ -136,6 +136,9 @@ def upload(call, db, name="new.txt"):
 
 
 ADMIN_ONLY = [
+    ("GET", "/api/workspace/api-keys", None, 200),
+    ("POST", "/api/workspace/api-keys", {"name": "Sync"}, 201),
+    ("DELETE", f"/api/workspace/api-keys/{OTHER}", None, 204),
     ("PATCH", "/api/workspace", {"members_can_upload": True}, 204),
     ("PATCH", f"/api/workspace/members/{OTHER}", {"role": "admin"}, 204),
     ("DELETE", f"/api/workspace/members/{OTHER}", None, 204),
@@ -278,15 +281,18 @@ def test_refusals_from_the_database_become_messages(call, code):
     assert response.json()["detail"].endswith(".") and code not in response.json()["detail"]
 
 
-def test_every_refusal_in_the_migration_has_a_message():
+def test_every_refusal_in_the_migrations_has_a_message():
     import re
 
-    sql = Path(__file__).parents[1] / "app/db/migrations/014_workspaces.sql"
-    raised = set(re.findall(r"raise exception '(\w+)'", sql.read_text()))
+    migrations = (Path(__file__).parents[1] / "app/db/migrations").glob("*.sql")
+    sql = "".join(p.read_text() for p in migrations)
+    raised = set(re.findall(r"raise exception '(\w+)'", sql))
     assert raised == set(workspace_service._REFUSALS)
 
 
-def test_only_the_workspace_service_skips_the_access_rules():
+def test_only_these_modules_skip_the_access_rules():
     root = Path(__file__).parents[1] / "app"
     users = {p.name for p in root.rglob("*.py") if "get_service_supabase" in p.read_text()}
-    assert users == {"supabase_client.py", "workspace_service.py", "processing_queue.py"}
+    assert users == {
+        "supabase_client.py", "workspace_service.py", "processing_queue.py", "workspace_documents.py"
+    }  # fmt: skip

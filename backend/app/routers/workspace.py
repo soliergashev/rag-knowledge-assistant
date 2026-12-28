@@ -6,12 +6,15 @@ from supabase import Client
 from app.deps import get_current_user, get_user_supabase_dep, require_admin
 from app.models.chat import CurrentUser
 from app.models.workspace import (
+    ApiKeyCreate,
+    ApiKeyOut,
     InvitationCreate,
     InvitationOut,
     InvitationPreview,
     InvitationToken,
     MemberOut,
     Membership,
+    NewApiKey,
     NewInvitation,
     RoleUpdate,
     WorkspaceUpdate,
@@ -91,6 +94,32 @@ def revoke_invitation(
     user_sb: Client = Depends(get_user_supabase_dep),
 ) -> None:
     workspace_service.revoke_invitation(user_sb, invitation_id)
+
+
+@router.get("/api-keys")
+def list_api_keys(
+    _: Membership = Depends(require_admin),
+    user_sb: Client = Depends(get_user_supabase_dep),
+) -> list[ApiKeyOut]:
+    return workspace_service.list_api_keys(user_sb)
+
+
+@router.post("/api-keys", status_code=status.HTTP_201_CREATED)
+def create_api_key(
+    body: ApiKeyCreate,
+    _: Membership = Depends(require_admin),
+    user_sb: Client = Depends(get_user_supabase_dep),
+) -> NewApiKey:
+    return workspace_service.create_api_key(user_sb, body.name, body.expires_in_days)
+
+
+@router.delete("/api-keys/{key_id}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_api_key(
+    key_id: UUID,
+    _: Membership = Depends(require_admin),
+    user_sb: Client = Depends(get_user_supabase_dep),
+) -> None:
+    workspace_service.revoke_api_key(user_sb, key_id)
 
 
 # The token is sent in the body, so that it does not end up in server logs.

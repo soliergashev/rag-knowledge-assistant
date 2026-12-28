@@ -1,4 +1,4 @@
-"""Workspaces, members and invitations.
+"""Workspaces, members, invitations and API keys.
 
 The database decides what a person may do (migration 014). This module calls its
 functions as that person, and turns refusals into messages for the interface.
@@ -16,19 +16,24 @@ from supabase import Client
 from app.config import get_settings
 from app.db.supabase_client import get_service_supabase
 from app.models.workspace import (
+    ApiKeyOut,
     InvitationOut,
     InvitationPreview,
     MemberOut,
     Membership,
+    NewApiKey,
     NewInvitation,
     Role,
     WorkspaceUpdate,
 )
 
+API_KEY_PREFIX = "rka_"
+
 _REFUSALS = {
     "not_admin": (403, "Only an admin can do this."),
     "last_admin": (409, "A workspace needs at least one admin. Make someone else an admin first."),
     "not_a_member": (404, "This person is not in your workspace."),
+    "too_many_keys": (409, "This workspace already has 20 API keys. Revoke one you no longer use."),
     "already_member": (409, "This person is already in your workspace."),
     "invitation_invalid": (
         404,
@@ -110,20 +115,42 @@ def list_invitations(user_sb: Client) -> list[InvitationOut]:
     return [InvitationOut(**row) for row in rows or []]
 
 
-def _hash(token: str) -> str:
+def hash_secret(token: str) -> str:
+    """Without salt: only for long random secrets, which nobody can guess."""
     return hashlib.sha256(token.encode()).hexdigest()
 
 
 def create_invitation(user_sb: Client, email: str, role: Role) -> NewInvitation:
     token = secrets.token_urlsafe(32)
     invitation_id = _call(
-        user_sb, "create_invitation", invitee=email, new_role=role, new_token_hash=_hash(token)
+        user_sb, "create_invitation", invitee=email, new_role=role, new_token_hash=hash_secret(token)
     )
     return NewInvitation(id=invitation_id, token=token)
 
 
 def revoke_invitation(user_sb: Client, invitation_id: UUID) -> None:
     _call(user_sb, "revoke_invitation", invitation=str(invitation_id))
+
+
+def list_api_keys(user_sb: Client) -> list[ApiKeyOut]:
+    return [ApiKeyOut(**row) for row in _call(user_sb, "list_api_keys") or []]
+
+
+def create_api_key(user_sb: Client, name: str, expires_in_days: int | None) -> NewApiKey:
+    key = API_KEY_PREFIX + secrets.token_urlsafe(32)
+    key_id = _call(
+        user_sb,
+        "create_api_key",
+        key_name=name,
+        key_prefix=key[:8],
+        new_key_hash=hash_secret(key),
+        valid_days=expires_in_days,
+    )
+    return NewApiKey(id=key_id, key=key)
+
+
+def revoke_api_key(user_sb: Client, key_id: UUID) -> None:
+    _call(user_sb, "revoke_api_key", target=str(key_id))
 
 
 def preview_invitation(token: str) -> InvitationPreview:
@@ -136,7 +163,7 @@ def preview_invitation(token: str) -> InvitationPreview:
         get_service_supabase()
         .table("workspace_invitations")
         .select("email, role, workspaces(name)")
-        .eq("token_hash", _hash(token))
+        .eq("token_hash", hash_secret(token))
         .gt("expires_at", datetime.now(UTC).isoformat())
         .execute()
         .data

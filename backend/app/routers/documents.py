@@ -1,7 +1,4 @@
-import logging
-import os
-import re
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import (
     APIRouter,
@@ -12,7 +9,6 @@ from fastapi import (
     UploadFile,
     status,
 )
-from postgrest.exceptions import APIError
 from supabase import Client
 
 from app.config import get_settings
@@ -20,13 +16,12 @@ from app.deps import get_current_user, get_membership, get_user_supabase_dep
 from app.models.chat import CurrentUser
 from app.models.document import DocumentOut, DocumentPreview, DocumentStatus, DownloadLink
 from app.models.workspace import Membership
+from app.services.document_service import read_upload, remove_file, safe_filename, save_document
 from app.services.embedding_service import get_embedder
-from app.services.hashing_service import compute_content_hash
 from app.services.parsing_service import extract_text
 from app.services.processing_queue import wake_workers
 from app.services.storage_service import download_file
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
 
@@ -34,17 +29,8 @@ _COLUMNS = (
     "id, user_id, filename, byte_size, status, error, chunk_count, metadata, embedding_model, "
     "created_at, updated_at"
 )
-_NAME_TAKEN = (
-    "A document with this name already exists. Ask an admin to update it, or rename your file."
-)
 _PREVIEW_CHARS = 20_000
 _DOWNLOAD_LINK_SECONDS = 60
-_UNSAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._-]")
-
-
-def _safe_filename(name: str) -> str:
-    base = os.path.basename(name or "").strip() or "upload"
-    return _UNSAFE_FILENAME_RE.sub("_", base)
 
 
 def _to_out(row: dict) -> DocumentOut:
@@ -97,146 +83,18 @@ def upload_document(
     user_sb: Client = Depends(get_user_supabase_dep),
 ) -> DocumentOut:
     _require_upload(membership)
-    settings = get_settings()
-
-    filename = _safe_filename(file.filename or "")
-    ext = os.path.splitext(filename)[1].lower()
-    if ext not in settings.ALLOWED_EXTENSIONS:
-        raise HTTPException(
-            status_code=400,
-            detail=f"unsupported file type {ext!r}; allowed: {settings.ALLOWED_EXTENSIONS}",
-        )
-
-    body = file.file.read()
-    if len(body) == 0:
-        raise HTTPException(status_code=400, detail="empty file")
-    if len(body) > settings.MAX_UPLOAD_BYTES:
-        raise HTTPException(
-            status_code=400,
-            detail=f"file exceeds {settings.MAX_UPLOAD_BYTES} bytes",
-        )
-
-    # Dedup gate: if the workspace already has a row with the same content hash,
-    # return it idempotently (HTTP 200) — no new storage write, no re-ingest.
-    # RLS on `documents` scopes the select to the caller's workspace.
-    content_hash = compute_content_hash(body)
-    existing = (
-        user_sb.table("documents")
-        .select(f"{_COLUMNS}, storage_path")
-        .eq("content_hash", content_hash)
-        .limit(1)
-        .execute()
-        .data
+    document, outcome = save_document(
+        user_sb,
+        workspace_id=membership.id,
+        uploader=user.id,
+        filename=safe_filename(file.filename or ""),
+        body=read_upload(file),
+        content_type=file.content_type,
+        may_replace=lambda d: _can_manage(membership, user, d),
     )
-    # Uploading a failed document again is a new attempt, which stores the file anew.
-    retry = [
-        d
-        for d in existing
-        if d["status"] == DocumentStatus.failed.value and _can_manage(membership, user, d)
-    ]
-    if existing and not retry:
+    if outcome != "created":
         response.status_code = status.HTTP_200_OK
-        return _to_out(existing[0])
-
-    # Update gate (3.2): same filename, different content → treat
-    # as a re-upload of an existing doc. Keep the doc id, overwrite the storage
-    # object, and queue it. Unchanged passages keep their vectors.
-    to_update = retry or (
-        user_sb.table("documents")
-        .select("id, user_id, storage_path")
-        .eq("filename", filename)
-        .limit(1)
-        .execute()
-        .data
-    )
-    if to_update:
-        doc_row = to_update[0]
-        if not _can_manage(membership, user, doc_row):
-            raise HTTPException(409, _NAME_TAKEN)
-        document_id = UUID(doc_row["id"])
-        storage_path = doc_row["storage_path"]
-
-        # Replace storage object. remove + upload is more portable across
-        # supabase-py versions than upsert flag wrangling.
-        try:
-            user_sb.storage.from_(settings.STORAGE_BUCKET).remove([storage_path])
-        except Exception:
-            logger.exception(
-                "storage remove during update failed for %s; continuing with upload",
-                storage_path,
-            )
-        user_sb.storage.from_(settings.STORAGE_BUCKET).upload(
-            path=storage_path,
-            file=body,
-            file_options={"content-type": file.content_type or "text/plain"},
-        )
-
-        user_sb.table("documents").update(
-            {
-                "byte_size": len(body),
-                "content_hash": content_hash,
-                "status": DocumentStatus.pending.value,
-                "error": None,
-            }
-        ).eq("id", str(document_id)).execute()
-
-        wake_workers()
-
-        refreshed = (
-            user_sb.table("documents")
-            .select(_COLUMNS)
-            .eq("id", str(document_id))
-            .single()
-            .execute()
-            .data
-        )
-        response.status_code = status.HTTP_200_OK
-        return _to_out(refreshed)
-
-    document_id = uuid4()
-    storage_path = f"{membership.id}/{document_id}/{filename}"
-
-    user_sb.storage.from_(settings.STORAGE_BUCKET).upload(
-        path=storage_path,
-        file=body,
-        file_options={"content-type": file.content_type or "text/plain"},
-    )
-
-    try:
-        inserted = (
-            user_sb.table("documents")
-            .insert(
-                {
-                    "id": str(document_id),
-                    "user_id": user.id,
-                    "workspace_id": str(membership.id),
-                    "filename": filename,
-                    "byte_size": len(body),
-                    "storage_path": storage_path,
-                    "status": DocumentStatus.pending.value,
-                    "chunk_count": 0,
-                    "content_hash": content_hash,
-                }
-            )
-            .execute()
-            .data
-        )
-    except APIError as e:
-        user_sb.storage.from_(settings.STORAGE_BUCKET).remove([storage_path])
-        if e.code != "23505":
-            raise
-        # Someone else uploaded the same name or content a moment earlier.
-        raise HTTPException(
-            409, "This document was just uploaded by someone else. Refresh the library."
-        ) from e
-    if not inserted:
-        raise HTTPException(status_code=500, detail="failed to persist document row")
-
-    row = inserted[0]
-
-    wake_workers()
-
-    return _to_out(row)
+    return _to_out(document)
 
 
 @router.get("", response_model=list[DocumentOut])
@@ -317,11 +175,6 @@ def delete_document(
     membership: Membership = Depends(get_membership),
     user_sb: Client = Depends(get_user_supabase_dep),
 ) -> None:
-    settings = get_settings()
-    storage_path = _get_managed_document(user_sb, document_id, membership, user)["storage_path"]
-    try:
-        user_sb.storage.from_(settings.STORAGE_BUCKET).remove([storage_path])
-    except Exception:
-        logger.exception("storage remove failed for %s; continuing with row delete", storage_path)
-
+    document = _get_managed_document(user_sb, document_id, membership, user)
+    remove_file(user_sb, document["storage_path"])
     user_sb.table("documents").delete().eq("id", str(document_id)).execute()
