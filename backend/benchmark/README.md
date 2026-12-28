@@ -29,6 +29,7 @@ This is a research dataset, not legal advice.
 | BM25 | Current | 484 | 0.429 | 0.738 | 0.857 | 0.563 | 0.976 |
 | Vector | Current | 484 | 0.667 | 0.857 | 0.952 | 0.758 | 0.976 |
 | Hybrid | Current | 484 | 0.667 | 0.952 | 0.976 | 0.774 | 0.976 |
+| Vector, local `qwen3-embedding:0.6b` | Current | 484 | 0.667 | 0.857 | 0.952 | 0.751 | 1.000 |
 | **Vector + rerank** (used by the app) | Current | 484 | **0.738** | **0.976** | **1.000** | **0.849** | **1.000** |
 
 The benchmark corpus exposed a chunking bug: a paragraph break early in a window
@@ -83,6 +84,33 @@ current prompt forbids this, and every model declined all 8.
   are too close to rank. Regrading the same answers moved some models by one question.
   The prompt was adjusted using these questions, so expect lower scores on new ones.
 
+## Local models
+
+Both models ran in Ollama on a laptop (Apple M5 Pro, 24 GB memory, on battery) with a
+16k context and thinking turned off. Search used the local `qwen3-embedding:0.6b`, so
+only the grading left the computer:
+
+| Chat model | Correct (of 42) | Declined unanswerable (of 8) | Cited the labeled passage | Claims backed by citations | Failed or empty | Median time |
+|---|---|---|---|---|---|---|
+| `qwen3.5:9b` | 34 (81%) | 8 | 91% | 61% | 0 | 4.1 s |
+| `gemma4:e4b` | 34 (81%) | 8 | 95% | 72% | 0 | 2.7 s |
+
+**Neither is recommended yet.** The bar, set before any run, was 35 correct, all 8
+declined, no failures, and a median of 30 seconds or less. Both miss it by one answer.
+Both also add unsupported details more often than the cloud models do.
+
+- **Ranking is skipped for local models.** In a first run each model also reranked its
+  own search results, and scored 28 (Gemma) and 31 (Qwen). The cause was ranking: the
+  labeled passage was in the top 5 for 36 questions without it, 35 when Qwen ranked, and
+  31 when Gemma did. Local models now get the 10 closest passages instead. This was
+  chosen on these same questions, so expect lower scores on new ones. The first runs'
+  raw answers were not kept.
+- **Skipped searches.** Small models sometimes claim to have searched when they have not.
+  The app detects this and runs the search. Every answer here is based on one search.
+- **Typical mistakes.** Both reversed a minimum ring time into a maximum, and both
+  suggested that consent allows a use the rule forbids. One Gemma answer was marked wrong
+  only because `*67` lost its star to formatting. Grades were not changed by hand.
+
 ## Reproduce
 
 From `backend/`, with the virtual environment active:
@@ -101,6 +129,9 @@ OpenRouter account):
 
 ```bash
 python -m benchmark.run_answers --model openai/gpt-4o-mini
+# Local models, see local_models/README.md
+LOCAL_SEARCH=true python -m benchmark.run_retrieval --retriever vector
+LOCAL_SEARCH=true python -m benchmark.run_answers --model rag-gemma4
 python -m benchmark.run_answers --regrade   # grade the saved answers again
 ```
 

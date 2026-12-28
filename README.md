@@ -13,6 +13,7 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 - **Document ingestion** — drag-and-drop upload of PDF, Word, HTML, Markdown, and text files, background chunking + embedding, live processing status.
 - **Document labels and filters** — each document gets a summary, category, and tags; the assistant can limit a search to one category, and users can pick which documents to search.
 - **Smart re-ingestion** — content-hash deduplication and incremental updates that only re-embed changed chunks.
+- **Cloud or local models** — choose Claude, GPT, or the open models Qwen and Gemma for each question. Search can also run locally, and one setting blocks every cloud AI service. Experimental, see [local models](backend/local_models).
 - **Multi-tenant security** — Postgres Row-Level Security so users only ever see their own data.
 - **Observability** — every LLM and retrieval call traced in LangSmith.
 
@@ -23,7 +24,7 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 | Frontend | React, TypeScript, Tailwind, Vite |
 | Backend | Python, FastAPI |
 | Database | Supabase (Postgres + pgvector + Auth + Storage) |
-| AI Models | OpenAI (embeddings, document labels), OpenRouter (cloud chat), Ollama (optional [local chat models](backend/local_models)) |
+| AI Models | OpenAI (embeddings, document labels), OpenRouter (cloud chat), Ollama (optional [local models](backend/local_models) for chat, search, and labels) |
 | Observability | LangSmith |
 
 ## How It Works
@@ -57,7 +58,7 @@ flowchart LR
 ```
 
 1. **Ingest** — documents are split into overlapping chunks, embedded, and stored in pgvector.
-2. **Retrieve** — the user's query is embedded and matched against chunks by cosine similarity, then a small model reranks the 20 closest and keeps the best 5.
+2. **Retrieve** — the user's query is embedded and matched against chunks by cosine similarity, then a small model reranks the 20 closest and keeps the best 5. Local chat models get the 10 closest passages without reranking.
 3. **Generate** — retrieved passages are fed to the LLM, which answers and cites its sources.
 
 ## Getting Started
@@ -114,6 +115,8 @@ A draft [telecom benchmark](backend/benchmark) uses 50 questions about FCC consu
 | Claude Sonnet 5.6 | Claude Haiku 5.5 | Gemini 3.5 Flash-Lite | GPT-6 Luna | GPT-4o mini |
 |---|---|---|---|---|
 | 98% | 95% | 93% | 93% | 83% |
+
+**Fully local.** With search and answers both running on a laptop, Qwen 3.5 9B and Gemma 4 E4B each answered 34 of 42 correctly (81%) and also declined all 8. That is one short of the 35 set beforehand as the bar for recommending them, so local models are marked experimental.
 
 These results are preliminary: the set is small, the top four models are too close to rank, answers were graded by a model, and the questions are awaiting expert review.
 
