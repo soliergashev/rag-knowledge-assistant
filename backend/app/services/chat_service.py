@@ -25,6 +25,54 @@ SYSTEM_PROMPT = (
     "statement being backed by their documents."
 )
 
+
+def _run_tools(
+    messages: list[dict],
+    calls: list[dict],
+    dispatch: dict[str, Callable[[dict], dict]],
+    text: str | None = None,
+) -> Iterator[dict]:
+    """Run the calls and add them, with their results, to `messages`."""
+    messages.append(
+        {
+            "role": "assistant",
+            "content": text,
+            "tool_calls": [
+                {
+                    "id": call["id"],
+                    "type": "function",
+                    "function": {"name": call["name"], "arguments": call["arguments"] or "{}"},
+                }
+                for call in calls
+            ],
+        }
+    )
+    for call in calls:
+        name = call["name"]
+        yield {"type": "tool_start", "tool": name}
+        handler = dispatch.get(name)
+        if handler is None:
+            result: dict = {"error": f"unknown tool: {name}"}
+        else:
+            try:
+                args = json.loads(call["arguments"] or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            try:
+                result = handler(args)
+            except Exception as e:
+                logger.exception("tool %s raised", name)
+                result = {"error": str(e)}
+        yield {"type": "tool_end", "tool": name}
+        messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": call["id"],
+                "content": json.dumps(result),
+            }
+        )
+
+
 @traceable(run_type="chain", name="stream_chat")
 def stream_chat(
     chat_client: OpenAI,
@@ -38,8 +86,11 @@ def stream_chat(
     max_tokens: int = 4000,
     system_prompt: str = SYSTEM_PROMPT,
     reasoning_effort: str | None = None,
+    first_query: str | None = None,
 ) -> Iterator[dict]:
     """Stream a Chat Completions response, optionally driving a tool loop.
+
+    With `first_query`, documents are searched before the model is asked.
 
     Yields normalized events:
       - {"type": "delta", "content": str}              text deltas
@@ -61,6 +112,11 @@ def stream_chat(
     assistant_text_parts: list[str] = []
 
     try:
+        if first_query and tool_dispatch:
+            arguments = json.dumps({"query": first_query})
+            call = {"id": "first_search", "name": "search_documents", "arguments": arguments}
+            yield from _run_tools(messages, [call], tool_dispatch)
+
         for turn in range(max_tool_turns + 1):
             create_kwargs: dict = {
                 "model": model,
@@ -121,41 +177,12 @@ def stream_chat(
                     )
                     break
 
-                assistant_msg: dict = {"role": "assistant", "content": "".join(text_this_turn) or None}
-                assistant_msg["tool_calls"] = [
-                    {
-                        "id": call["id"],
-                        "type": "function",
-                        "function": {"name": call["name"], "arguments": call["arguments"] or "{}"},
-                    }
-                    for call in tool_calls_buffer.values()
-                ]
-                messages.append(assistant_msg)
-
-                for call in tool_calls_buffer.values():
-                    name = call["name"]
-                    yield {"type": "tool_start", "tool": name}
-                    handler = tool_dispatch.get(name)
-                    if handler is None:
-                        result: dict = {"error": f"unknown tool: {name}"}
-                    else:
-                        try:
-                            args = json.loads(call["arguments"] or "{}")
-                        except json.JSONDecodeError:
-                            args = {}
-                        try:
-                            result = handler(args)
-                        except Exception as e:
-                            logger.exception("tool %s raised", name)
-                            result = {"error": str(e)}
-                    yield {"type": "tool_end", "tool": name}
-                    messages.append(
-                        {
-                            "role": "tool",
-                            "tool_call_id": call["id"],
-                            "content": json.dumps(result),
-                        }
-                    )
+                yield from _run_tools(
+                    messages,
+                    list(tool_calls_buffer.values()),
+                    tool_dispatch,
+                    "".join(text_this_turn) or None,
+                )
                 continue
 
             break

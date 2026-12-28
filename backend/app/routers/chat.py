@@ -217,6 +217,7 @@ def send_message(
                 max_tool_turns=settings.MAX_TOOL_TURNS,
                 max_tokens=settings.CHAT_MAX_TOKENS,
                 reasoning_effort=chat_model.reasoning_effort,
+                check_search=chat_model.local,
             ):
                 failed = failed or event["type"] == "error"
                 yield _sse_event(event)

@@ -16,6 +16,7 @@ from openai import OpenAI
 from app.services.chat_service import SYSTEM_PROMPT, stream_chat
 from app.services.citation_service import Citations
 from app.services.history_service import has_general_answer, without_searches
+from app.services.search_check import missing_search, with_search_check
 
 AnswerMode = Literal["documents", "auto"]
 Origin = Literal["documents", "general", "not_found"]
@@ -61,11 +62,13 @@ def stream_answer(
     max_tool_turns: int,
     max_tokens: int,
     reasoning_effort: str | None = None,
+    check_search: bool = False,
 ) -> Iterator[dict]:
     """Yield stream events and keep `answer` up to date.
 
     In auto mode, text is held back until it cites a passage. Otherwise the user
     would see "not found" and then watch it be replaced by the fallback answer.
+    `check_search` is for models that cannot be trusted to search when they should.
     """
     searched = failed = False
 
@@ -85,18 +88,31 @@ def stream_answer(
         answer.text += text
         return {"type": "delta", "content": text}
 
-    for event in stream_chat(
-        chat_client,
-        history=history,
-        user_input=user_input,
-        model=model,
-        tools=[search_tool],
-        tool_dispatch={"search_documents": tracked_search},
-        max_tool_turns=max_tool_turns,
-        max_tokens=max_tokens,
-        reasoning_effort=reasoning_effort,
-        system_prompt=SYSTEM_PROMPT + (FALLBACK_NOTE if has_general_answer(history) else ""),
-    ):
+    def ask(first_query: str | None = None) -> Iterator[dict]:
+        return stream_chat(
+            chat_client,
+            history=history,
+            user_input=user_input,
+            model=model,
+            tools=[search_tool],
+            tool_dispatch={"search_documents": tracked_search},
+            max_tool_turns=max_tool_turns,
+            max_tokens=max_tokens,
+            system_prompt=SYSTEM_PROMPT + (FALLBACK_NOTE if has_general_answer(history) else ""),
+            reasoning_effort=reasoning_effort,
+            first_query=first_query,
+        )
+
+    def missing() -> str | None:
+        return missing_search(
+            chat_client,
+            history=history,
+            user_input=user_input,
+            model=model,
+            reasoning_effort=reasoning_effort,
+        )
+
+    for event in with_search_check(ask, missing) if check_search else ask():
         if event["type"] == "delta":
             if holding:
                 held.append(event["content"])
