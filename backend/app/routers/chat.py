@@ -144,6 +144,7 @@ def send_message(
             tools=[search_tool],
             tool_dispatch={"search_documents": _dispatch_search},
             max_tool_turns=settings.MAX_TOOL_TURNS,
+            max_tokens=settings.CHAT_MAX_TOKENS,
         ):
             if event["type"] == "final":
                 assistant_text = event["assistant_text"]

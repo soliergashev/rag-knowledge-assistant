@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     CHAT_MODEL: str = "openai/gpt-4o-mini"
     MAX_TOOL_TURNS: int = 3
+    # Per model call. OpenRouter reserves credit for the longest possible answer,
+    # so with no limit a small balance is refused after a few parallel requests.
+    CHAT_MAX_TOKENS: int = 4000
 
     METADATA_MODEL: str = "gpt-4o-mini"
 

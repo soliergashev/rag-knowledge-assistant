@@ -33,6 +33,7 @@ def stream_chat(
     tools: list[dict] | None = None,
     tool_dispatch: dict[str, Callable[[dict], dict]] | None = None,
     max_tool_turns: int = 3,
+    max_tokens: int = 4000,
 ) -> Iterator[dict]:
     """Stream a Chat Completions response, optionally driving a tool loop.
 
@@ -57,7 +58,12 @@ def stream_chat(
 
     try:
         for turn in range(max_tool_turns + 1):
-            create_kwargs: dict = {"model": model, "messages": messages, "stream": True}
+            create_kwargs: dict = {
+                "model": model,
+                "messages": messages,
+                "stream": True,
+                "max_tokens": max_tokens,
+            }
             if tools:
                 create_kwargs["tools"] = tools
 
