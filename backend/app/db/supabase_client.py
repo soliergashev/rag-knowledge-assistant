@@ -23,6 +23,7 @@ def get_user_supabase(jwt: str) -> Client:
 
 
 def get_service_supabase() -> Client:
-    """Service-role client. Scripts only — never use in request handlers."""
+    """Client that skips every access rule. For scripts, and for the two steps in
+    workspace_service that happen before a person belongs to a workspace."""
     s = get_settings()
     return create_client(s.SUPABASE_URL, s.SUPABASE_SERVICE_ROLE_KEY)

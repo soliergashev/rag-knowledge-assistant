@@ -15,7 +15,7 @@ class DocumentStatus(str, Enum):
 
 class Document(BaseModel):
     id: UUID
-    user_id: UUID
+    user_id: UUID | None
     filename: str
     byte_size: int
     storage_path: str
@@ -46,5 +46,7 @@ class DocumentOut(BaseModel):
     metadata: dict = Field(default_factory=dict)
     # Indexed with another embedding model, so searches do not include it.
     needs_reprocessing: bool = False
+    # Null when that account was deleted.
+    user_id: UUID | None = None
     created_at: datetime
     updated_at: datetime

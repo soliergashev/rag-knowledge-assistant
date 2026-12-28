@@ -3,9 +3,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 from supabase import Client
 
-from app.deps import get_current_user, get_user_supabase_dep
+from app.deps import get_current_user, get_membership, get_user_supabase_dep
 from app.models.chat import CurrentUser
 from app.models.thread import ThreadCreate, ThreadOut, ThreadUpdate
+from app.models.workspace import Membership
 from app.services import thread_service
 
 router = APIRouter(prefix="/api/threads", tags=["threads"])
@@ -24,6 +25,7 @@ def list_threads(
 def create_thread(
     body: ThreadCreate,
     user: CurrentUser = Depends(get_current_user),
+    _: Membership = Depends(get_membership),
     user_sb: Client = Depends(get_user_supabase_dep),
 ) -> ThreadOut:
     thread = thread_service.create_thread(user_sb, user.id, body.title)

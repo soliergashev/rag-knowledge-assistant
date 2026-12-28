@@ -13,12 +13,14 @@ from fastapi import (
     UploadFile,
     status,
 )
+from postgrest.exceptions import APIError
 from supabase import Client
 
 from app.config import get_settings
-from app.deps import get_current_user, get_user_jwt_dep, get_user_supabase_dep
+from app.deps import get_current_user, get_membership, get_user_jwt_dep, get_user_supabase_dep
 from app.models.chat import CurrentUser
 from app.models.document import DocumentOut, DocumentPreview, DocumentStatus, DownloadLink
+from app.models.workspace import Membership
 from app.services.embedding_service import get_embedder
 from app.services.hashing_service import compute_content_hash
 from app.services.ingestion_service import (
@@ -32,8 +34,11 @@ router = APIRouter(prefix="/api/documents", tags=["documents"])
 
 
 _COLUMNS = (
-    "id, filename, byte_size, status, error, chunk_count, metadata, embedding_model, "
+    "id, user_id, filename, byte_size, status, error, chunk_count, metadata, embedding_model, "
     "created_at, updated_at"
+)
+_NAME_TAKEN = (
+    "A document with this name already exists. Ask an admin to update it, or rename your file."
 )
 _PREVIEW_CHARS = 20_000
 _DOWNLOAD_LINK_SECONDS = 60
@@ -50,6 +55,26 @@ def _to_out(row: dict) -> DocumentOut:
     return DocumentOut(**row, needs_reprocessing=outdated)
 
 
+def _require_upload(membership: Membership) -> None:
+    if not membership.can_upload:
+        raise HTTPException(403, "Only admins can manage documents in this workspace.")
+
+
+def _can_manage(membership: Membership, user: CurrentUser, document: dict) -> bool:
+    """Admins manage every document, users only their own uploads."""
+    return membership.is_admin or (membership.can_upload and document["user_id"] == user.id)
+
+
+def _get_managed_document(
+    user_sb: Client, document_id: UUID, membership: Membership, user: CurrentUser
+) -> dict:
+    document = _get_file_info(user_sb, document_id)
+    _require_upload(membership)
+    if not _can_manage(membership, user, document):
+        raise HTTPException(403, "You can only change documents that you uploaded.")
+    return document
+
+
 @router.post(
     "", response_model=DocumentOut, status_code=status.HTTP_201_CREATED
 )
@@ -58,9 +83,11 @@ async def upload_document(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     user: CurrentUser = Depends(get_current_user),
+    membership: Membership = Depends(get_membership),
     user_sb: Client = Depends(get_user_supabase_dep),
     user_jwt: str = Depends(get_user_jwt_dep),
 ) -> DocumentOut:
+    _require_upload(membership)
     settings = get_settings()
 
     filename = _safe_filename(file.filename or "")
@@ -80,9 +107,9 @@ async def upload_document(
             detail=f"file exceeds {settings.MAX_UPLOAD_BYTES} bytes",
         )
 
-    # Dedup gate: if this user already has a row with the same content hash,
+    # Dedup gate: if the workspace already has a row with the same content hash,
     # return it idempotently (HTTP 200) — no new storage write, no re-ingest.
-    # RLS on `documents` scopes the select to the caller's user_id.
+    # RLS on `documents` scopes the select to the caller's workspace.
     content_hash = compute_content_hash(body)
     existing = (
         user_sb.table("documents")
@@ -96,12 +123,12 @@ async def upload_document(
         response.status_code = status.HTTP_200_OK
         return _to_out(existing[0])
 
-    # Update gate (3.2): same filename, different content for this user → treat
+    # Update gate (3.2): same filename, different content → treat
     # as a re-upload of an existing doc. Keep the doc id, overwrite the storage
     # object, kick off the incremental re-ingest pipeline.
     existing_by_name = (
         user_sb.table("documents")
-        .select("id, storage_path")
+        .select("id, user_id, storage_path")
         .eq("filename", filename)
         .limit(1)
         .execute()
@@ -109,6 +136,8 @@ async def upload_document(
     )
     if existing_by_name:
         doc_row = existing_by_name[0]
+        if not _can_manage(membership, user, doc_row):
+            raise HTTPException(409, _NAME_TAKEN)
         document_id = UUID(doc_row["id"])
         storage_path = doc_row["storage_path"]
 
@@ -155,7 +184,7 @@ async def upload_document(
         return _to_out(refreshed)
 
     document_id = uuid4()
-    storage_path = f"{user.id}/{document_id}/{filename}"
+    storage_path = f"{membership.id}/{document_id}/{filename}"
 
     user_sb.storage.from_(settings.STORAGE_BUCKET).upload(
         path=storage_path,
@@ -163,23 +192,33 @@ async def upload_document(
         file_options={"content-type": file.content_type or "text/plain"},
     )
 
-    inserted = (
-        user_sb.table("documents")
-        .insert(
-            {
-                "id": str(document_id),
-                "user_id": user.id,
-                "filename": filename,
-                "byte_size": len(body),
-                "storage_path": storage_path,
-                "status": DocumentStatus.pending.value,
-                "chunk_count": 0,
-                "content_hash": content_hash,
-            }
+    try:
+        inserted = (
+            user_sb.table("documents")
+            .insert(
+                {
+                    "id": str(document_id),
+                    "user_id": user.id,
+                    "workspace_id": str(membership.id),
+                    "filename": filename,
+                    "byte_size": len(body),
+                    "storage_path": storage_path,
+                    "status": DocumentStatus.pending.value,
+                    "chunk_count": 0,
+                    "content_hash": content_hash,
+                }
+            )
+            .execute()
+            .data
         )
-        .execute()
-        .data
-    )
+    except APIError as e:
+        user_sb.storage.from_(settings.STORAGE_BUCKET).remove([storage_path])
+        if e.code != "23505":
+            raise
+        # Someone else uploaded the same name or content a moment earlier.
+        raise HTTPException(
+            409, "This document was just uploaded by someone else. Refresh the library."
+        ) from e
     if not inserted:
         raise HTTPException(status_code=500, detail="failed to persist document row")
 
@@ -192,16 +231,7 @@ async def upload_document(
         user_jwt=user_jwt,
     )
 
-    return DocumentOut(
-        id=row["id"],
-        filename=row["filename"],
-        byte_size=row["byte_size"],
-        status=row["status"],
-        error=row.get("error"),
-        chunk_count=row.get("chunk_count", 0),
-        created_at=row["created_at"],
-        updated_at=row["updated_at"],
-    )
+    return _to_out(row)
 
 
 @router.get("", response_model=list[DocumentOut])
@@ -221,7 +251,7 @@ def list_documents(
 def _get_file_info(user_sb: Client, document_id: UUID) -> dict:
     rows = (
         user_sb.table("documents")
-        .select("filename, storage_path")
+        .select("user_id, filename, storage_path")
         .eq("id", str(document_id))
         .execute()
         .data
@@ -267,10 +297,12 @@ def reprocess_document(
     document_id: UUID,
     background_tasks: BackgroundTasks,
     user: CurrentUser = Depends(get_current_user),
+    membership: Membership = Depends(get_membership),
     user_sb: Client = Depends(get_user_supabase_dep),
     user_jwt: str = Depends(get_user_jwt_dep),
 ) -> None:
     """Index the stored file again, for example after a change of embedding model."""
+    _get_managed_document(user_sb, document_id, membership, user)
     started = (
         user_sb.table("documents")
         .update({"status": DocumentStatus.pending.value, "error": None})
@@ -294,20 +326,11 @@ def reprocess_document(
 def delete_document(
     document_id: UUID,
     user: CurrentUser = Depends(get_current_user),
+    membership: Membership = Depends(get_membership),
     user_sb: Client = Depends(get_user_supabase_dep),
 ) -> None:
     settings = get_settings()
-    doc = (
-        user_sb.table("documents")
-        .select("storage_path")
-        .eq("id", str(document_id))
-        .execute()
-        .data
-    )
-    if not doc:
-        raise HTTPException(status_code=404, detail="document not found")
-
-    storage_path = doc[0]["storage_path"]
+    storage_path = _get_managed_document(user_sb, document_id, membership, user)["storage_path"]
     try:
         user_sb.storage.from_(settings.STORAGE_BUCKET).remove([storage_path])
     except Exception:

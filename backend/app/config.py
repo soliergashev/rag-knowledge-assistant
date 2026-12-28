@@ -78,6 +78,10 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: list[str] = ["http://localhost:5173"]
 
+    # Off: only the first account gets a workspace. Everyone else needs an invitation,
+    # so strangers who sign up cannot use the app or its AI credit.
+    ALLOW_NEW_WORKSPACES: bool = True
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
