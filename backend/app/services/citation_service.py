@@ -18,6 +18,8 @@ class Citations:
         key = (passage["document_id"], passage["chunk_index"])
         if key not in self._sources:
             source = {k: v for k, v in passage.items() if k != "content"}
+            # Kept with the answer, so a citation always opens the text the model saw.
+            source["excerpt"] = passage["content"]
             self._sources[key] = {**source, "number": len(self._sources) + 1}
         return self._sources[key]["number"]
 

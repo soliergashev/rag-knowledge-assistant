@@ -6,6 +6,7 @@ ValueError messages are shown to the user as the reason a document failed.
 import logging
 import re
 import zipfile
+from bisect import bisect_right
 from io import BytesIO
 from pathlib import PurePosixPath
 
@@ -29,7 +30,16 @@ _HTML_BLOCKS = [
 ]  # fmt: skip
 
 
+# Marks where a page starts while a PDF is being parsed; never stored.
+_PAGE_MARK = "\f"
+
+
 def extract_text(filename: str, data: bytes) -> str:
+    return extract_with_pages(filename, data)[0]
+
+
+def extract_with_pages(filename: str, data: bytes) -> tuple[str, list[int]]:
+    """The text, and the offset where each page starts (empty if no pages)."""
     extension = PurePosixPath(filename).suffix.lower()
     parser = _PARSERS.get(extension)
     if parser is None:
@@ -42,10 +52,25 @@ def extract_text(filename: str, data: bytes) -> str:
         raise ValueError(f"could not read this {extension} file; it may be damaged") from e
 
     # Postgres rejects NUL and lone surrogates, which PDFs can contain.
-    text = text.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8").strip()
+    text = text.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8")
+    pages = text.split(_PAGE_MARK) if extension == ".pdf" else [text]
+    text = "".join(pages)
+    leading = len(text) - len(text.lstrip())
+    starts, offset = [], 0
+    for page in pages:
+        starts.append(max(0, offset - leading))
+        offset += len(page)
+    text = text.strip()
     if len(text) > _MAX_TEXT_CHARS:
         raise ValueError("document is too long; split it into smaller files")
-    return text
+    return text, starts if extension == ".pdf" else []
+
+
+def page_range(starts: list[int], begin: int, end: int) -> tuple[int, int] | None:
+    """First and last page (from 1) of the text between two offsets."""
+    if not starts:
+        return None
+    return bisect_right(starts, begin), bisect_right(starts, max(begin, end - 1))
 
 
 def _plain(data: bytes) -> str:
@@ -59,7 +84,8 @@ def _pdf(data: bytes) -> str:
         raise ValueError("this PDF is password-protected; remove the password first")
     if len(reader.pages) > _MAX_PDF_PAGES:
         raise ValueError(f"this PDF has more than {_MAX_PDF_PAGES} pages; split it first")
-    text = "\n\n".join(page.extract_text() for page in reader.pages)
+    pages = [page.extract_text().replace(_PAGE_MARK, "\n") for page in reader.pages]
+    text = f"\n\n{_PAGE_MARK}".join(pages)
     if not text.strip():
         raise ValueError("no text found; scanned PDFs need text recognition (OCR) first")
     return _join_split_words(text)

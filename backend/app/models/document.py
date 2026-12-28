@@ -27,6 +27,15 @@ class Document(BaseModel):
     updated_at: datetime
 
 
+class DocumentPreview(BaseModel):
+    text: str
+    truncated: bool
+
+
+class DownloadLink(BaseModel):
+    url: str
+
+
 class DocumentOut(BaseModel):
     id: UUID
     filename: str

@@ -9,7 +9,7 @@ from app.db.supabase_client import get_user_supabase
 from app.services.embedding_service import embed_batch
 from app.services.hashing_service import compute_content_hash
 from app.services.metadata_service import metadata_or_empty
-from app.services.parsing_service import extract_text
+from app.services.parsing_service import extract_with_pages, page_range
 from app.tracing import get_openai_client
 
 logger = logging.getLogger(__name__)
@@ -72,6 +72,18 @@ def chunk_text(text: str, *, chunk_size: int, overlap: int) -> list[str]:
     return chunks
 
 
+def chunk_pages(chunks: list[str], *, overlap: int, page_starts: list[int]) -> list[dict]:
+    """The `page_start` and `page_end` columns for each chunk of one document."""
+    columns, begin = [], 0
+    for chunk in chunks:
+        lead = len(chunk) - len(chunk.lstrip())
+        pages = page_range(page_starts, begin + lead, begin + len(chunk.rstrip()))
+        first, last = pages or (None, None)
+        columns.append({"page_start": first, "page_end": last})
+        begin += len(chunk) - overlap
+    return columns
+
+
 def _insert_chunks(user_sb: Client, rows: list[dict]) -> None:
     for i in range(0, len(rows), _ROWS_PER_INSERT):
         user_sb.table("document_chunks").insert(rows[i : i + _ROWS_PER_INSERT]).execute()
@@ -111,7 +123,7 @@ def process_document(
         blob = user_sb.storage.from_(settings.STORAGE_BUCKET).download(
             doc["storage_path"]
         )
-        text = extract_text(doc["storage_path"], blob)
+        text, page_starts = extract_with_pages(doc["storage_path"], blob)
 
         chunks = chunk_with_hashes(
             text, chunk_size=settings.CHUNK_SIZE, overlap=settings.CHUNK_OVERLAP
@@ -125,6 +137,7 @@ def process_document(
         ).eq("id", doc_id_str).execute()
 
         contents = [c for c, _ in chunks]
+        pages = chunk_pages(contents, overlap=settings.CHUNK_OVERLAP, page_starts=page_starts)
         embeddings = embed_batch(openai_client, contents, settings.EMBEDDING_MODEL)
 
         rows = [
@@ -135,9 +148,10 @@ def process_document(
                 "content": c,
                 "content_hash": h,
                 "embedding": e,
+                **page,
             }
-            for i, ((c, h), e) in enumerate(
-                zip(chunks, embeddings, strict=True)
+            for i, ((c, h), e, page) in enumerate(
+                zip(chunks, embeddings, pages, strict=True)
             )
         ]
         _insert_chunks(user_sb, rows)
@@ -206,7 +220,7 @@ def process_document_incremental(
         blob = user_sb.storage.from_(settings.STORAGE_BUCKET).download(
             doc["storage_path"]
         )
-        text = extract_text(doc["storage_path"], blob)
+        text, page_starts = extract_with_pages(doc["storage_path"], blob)
 
         new_chunks = chunk_with_hashes(
             text, chunk_size=settings.CHUNK_SIZE, overlap=settings.CHUNK_OVERLAP
@@ -232,6 +246,11 @@ def process_document_incremental(
             else []
         )
 
+        pages = chunk_pages(
+            [c for c, _ in new_chunks],
+            overlap=settings.CHUNK_OVERLAP,
+            page_starts=page_starts,
+        )
         rows = []
         embed_iter = iter(new_embeddings)
         for i, (content, h) in enumerate(new_chunks):
@@ -246,6 +265,7 @@ def process_document_incremental(
                     "content": content,
                     "content_hash": h,
                     "embedding": embedding,
+                    **pages[i],
                 }
             )
 

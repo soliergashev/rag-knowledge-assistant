@@ -18,12 +18,13 @@ from supabase import Client
 from app.config import get_settings
 from app.deps import get_current_user, get_user_jwt_dep, get_user_supabase_dep
 from app.models.chat import CurrentUser
-from app.models.document import DocumentOut, DocumentStatus
+from app.models.document import DocumentOut, DocumentPreview, DocumentStatus, DownloadLink
 from app.services.hashing_service import compute_content_hash
 from app.services.ingestion_service import (
     process_document,
     process_document_incremental,
 )
+from app.services.parsing_service import extract_text
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -32,6 +33,8 @@ router = APIRouter(prefix="/api/documents", tags=["documents"])
 _COLUMNS = (
     "id, filename, byte_size, status, error, chunk_count, metadata, created_at, updated_at"
 )
+_PREVIEW_CHARS = 20_000
+_DOWNLOAD_LINK_SECONDS = 60
 _UNSAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._-]")
 
 
@@ -206,6 +209,50 @@ def list_documents(
         .execute()
     )
     return [DocumentOut(**r) for r in (res.data or [])]
+
+
+def _get_file_info(user_sb: Client, document_id: UUID) -> dict:
+    rows = (
+        user_sb.table("documents")
+        .select("filename, storage_path")
+        .eq("id", str(document_id))
+        .execute()
+        .data
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="document not found")
+    return rows[0]
+
+
+@router.get("/{document_id}/preview", response_model=DocumentPreview)
+def preview_document(
+    document_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+    user_sb: Client = Depends(get_user_supabase_dep),
+) -> DocumentPreview:
+    """The beginning of the text the app reads from the stored file."""
+    path = _get_file_info(user_sb, document_id)["storage_path"]
+    blob = user_sb.storage.from_(get_settings().STORAGE_BUCKET).download(path)
+    try:
+        text = extract_text(path, blob)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    return DocumentPreview(text=text[:_PREVIEW_CHARS], truncated=len(text) > _PREVIEW_CHARS)
+
+
+@router.get("/{document_id}/download", response_model=DownloadLink)
+def download_document(
+    document_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+    user_sb: Client = Depends(get_user_supabase_dep),
+) -> DownloadLink:
+    """A short-lived link that saves the file rather than opening it, so an
+    uploaded HTML page never runs in the browser."""
+    info = _get_file_info(user_sb, document_id)
+    signed = user_sb.storage.from_(get_settings().STORAGE_BUCKET).create_signed_url(
+        info["storage_path"], _DOWNLOAD_LINK_SECONDS, {"download": info["filename"]}
+    )
+    return DownloadLink(url=signed["signedURL"])
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

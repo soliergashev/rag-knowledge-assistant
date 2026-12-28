@@ -1,11 +1,11 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from supabase import Client
 
 from app.deps import get_current_user, get_user_supabase_dep
 from app.models.chat import CurrentUser
-from app.models.thread import ThreadCreate, ThreadOut
+from app.models.thread import ThreadCreate, ThreadOut, ThreadUpdate
 from app.services import thread_service
 
 router = APIRouter(prefix="/api/threads", tags=["threads"])
@@ -27,6 +27,28 @@ def create_thread(
     user_sb: Client = Depends(get_user_supabase_dep),
 ) -> ThreadOut:
     thread = thread_service.create_thread(user_sb, user.id, body.title)
+    return ThreadOut.model_validate(thread.model_dump())
+
+
+@router.get("/search", response_model=list[ThreadOut])
+def search_threads(
+    q: str = Query(min_length=1, max_length=200),
+    user: CurrentUser = Depends(get_current_user),
+    user_sb: Client = Depends(get_user_supabase_dep),
+) -> list[ThreadOut]:
+    threads = thread_service.search_threads(user_sb, q)
+    return [ThreadOut.model_validate(t.model_dump()) for t in threads]
+
+
+@router.patch("/{thread_id}", response_model=ThreadOut)
+def update_thread(
+    thread_id: UUID,
+    body: ThreadUpdate,
+    user: CurrentUser = Depends(get_current_user),
+    user_sb: Client = Depends(get_user_supabase_dep),
+) -> ThreadOut:
+    changes = body.model_dump(exclude_none=True)
+    thread = thread_service.update_thread(user_sb, thread_id, changes)
     return ThreadOut.model_validate(thread.model_dump())
 
 

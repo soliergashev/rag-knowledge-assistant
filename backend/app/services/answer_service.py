@@ -1,0 +1,128 @@
+"""Answer modes: documents only, or documents first with a general AI fallback.
+
+Every answer gets an explicit origin, decided from what the backend did:
+  - "documents": the answer cites at least one retrieved passage
+  - "not_found": documents were searched and nothing was cited
+  - "general":   a separate call without documents wrote the answer
+  - None:        no search ran (small talk), or the search itself failed
+"""
+
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from typing import Literal
+
+from openai import OpenAI
+
+from app.services.chat_service import stream_chat
+from app.services.citation_service import Citations
+
+AnswerMode = Literal["documents", "auto"]
+Origin = Literal["documents", "general", "not_found"]
+
+GENERAL_PROMPT = (
+    "The user's uploaded documents did not contain an answer to their question, and the "
+    "app already tells them so. Answer from general knowledge, briefly and directly. Say "
+    "when something varies by provider, place, or date, or when you are unsure. Never "
+    "claim that a statement comes from the user's documents and never use bracketed "
+    "source numbers."
+)
+
+
+@dataclass
+class Answer:
+    """What has been shown to the user so far; readable at any point."""
+
+    text: str = ""
+    origin: Origin | None = None
+
+
+def stream_answer(
+    chat_client: OpenAI,
+    *,
+    answer: Answer,
+    mode: AnswerMode,
+    citations: Citations,
+    search: Callable[[dict], dict],
+    search_tool: dict,
+    history: list[dict],
+    user_input: str,
+    model: str,
+    max_tool_turns: int,
+    max_tokens: int,
+) -> Iterator[dict]:
+    """Yield stream events and keep `answer` up to date.
+
+    In auto mode, text is held back until it cites a passage. Otherwise the user
+    would see "not found" and then watch it be replaced by the fallback answer.
+    """
+    searched = failed = False
+
+    def tracked_search(args: dict) -> dict:
+        nonlocal searched, failed
+        searched = True
+        try:
+            return search(args)
+        except Exception:
+            failed = True
+            raise
+
+    held: list[str] = []
+    holding = mode == "auto"
+
+    def show(text: str) -> dict:
+        answer.text += text
+        return {"type": "delta", "content": text}
+
+    for event in stream_chat(
+        chat_client,
+        history=history,
+        user_input=user_input,
+        model=model,
+        tools=[search_tool],
+        tool_dispatch={"search_documents": tracked_search},
+        max_tool_turns=max_tool_turns,
+        max_tokens=max_tokens,
+    ):
+        if event["type"] == "delta":
+            if holding:
+                held.append(event["content"])
+                if citations.used_in("".join(held)):
+                    holding = False
+                    answer.origin = "documents"
+                    yield show("".join(held))
+            else:
+                # The user can stop at any yield, so the origin is set first.
+                delta = show(event["content"])
+                if answer.origin is None and citations.used_in(answer.text):
+                    answer.origin = "documents"
+                yield delta
+        elif event["type"] == "error":
+            yield event
+            return
+        elif event["type"] in ("tool_start", "tool_end"):
+            yield event
+
+    if answer.origin == "documents":
+        return
+    if not searched or failed or mode == "documents":
+        if searched and not failed:
+            answer.origin = "not_found"
+        if holding and held:
+            yield show("".join(held))
+        return
+
+    answer.origin = "general"
+    yield {"type": "origin", "origin": "general"}
+    for event in stream_chat(
+        chat_client,
+        history=history,
+        user_input=user_input,
+        model=model,
+        max_tokens=max_tokens,
+        system_prompt=GENERAL_PROMPT,
+    ):
+        if event["type"] == "delta":
+            yield show(event["content"])
+        elif event["type"] == "error":
+            yield event
+            return

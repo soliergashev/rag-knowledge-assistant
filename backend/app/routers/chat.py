@@ -1,10 +1,13 @@
 import json
-from collections.abc import Iterator
-from uuid import UUID
+from collections.abc import Generator
+from uuid import UUID, uuid4
 
+from anyio import CancelScope
 from fastapi import APIRouter, Depends
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from openai import OpenAI
+from starlette.types import Receive, Scope, Send
 from supabase import Client
 
 from app.config import get_settings
@@ -16,12 +19,39 @@ from app.deps import (
 )
 from app.models.chat import CurrentUser, SendMessageRequest
 from app.services import retrieval_service, thread_service
-from app.services.chat_service import stream_chat
+from app.services.answer_service import Answer, stream_answer
 from app.services.citation_service import Citations, strip_markers
 
 router = APIRouter(prefix="/api/threads", tags=["chat"])
 
 _DEFAULT_TITLE = "New chat"
+
+
+class AnswerStream(StreamingResponse):
+    """Server-sent events that are always closed, also when the user disconnects.
+
+    Starlette abandons the generator on a disconnect. Closing it runs its cleanup,
+    which saves the part of the answer the user saw.
+    """
+
+    def __init__(self, events: Generator[bytes]) -> None:
+        self._events = events
+        super().__init__(
+            events,
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+                "Connection": "keep-alive",
+            },
+        )
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with CancelScope(shield=True):
+                await run_in_threadpool(self._events.close)
 
 
 def build_search_tool(categories: list[str]) -> dict:
@@ -102,16 +132,19 @@ def send_message(
     thread = thread_service.get_thread(user_sb, thread_id)
     settings = get_settings()
     history = _load_history(user_sb, thread_id)
-    search_tool = build_search_tool(retrieval_service.list_categories(user_sb))
+    document_ids = [str(d) for d in body.document_ids] if body.document_ids else None
+    # With documents picked by hand, a category guess could only hide some of them.
+    categories = [] if document_ids else retrieval_service.list_categories(user_sb)
 
     # Persist the user message immediately so it survives a dropped connection.
     user_sb.table("messages").insert(
         {"thread_id": str(thread_id), "role": "user", "content": body.content}
     ).execute()
+    thread_service.mark_active(user_sb, thread_id)
 
     citations = Citations()
 
-    def _dispatch_search(args: dict) -> dict:
+    def search(args: dict) -> dict:
         output = retrieval_service.search_documents(
             user_sb=user_sb,
             openai_client=embeddings_client,
@@ -121,6 +154,7 @@ def send_message(
             candidates=settings.RERANK_CANDIDATES,
             rerank_model=settings.RERANK_MODEL,
             category=args.get("category"),
+            document_ids=document_ids,
         )
         results = [
             {
@@ -133,48 +167,64 @@ def send_message(
         ]
         return {**output, "results": results}
 
-    def event_stream() -> Iterator[bytes]:
-        assistant_text = ""
-        sources: list[dict] = []
-        for event in stream_chat(
-            chat_client,
-            history=history,
-            user_input=body.content,
-            model=settings.CHAT_MODEL,
-            tools=[search_tool],
-            tool_dispatch={"search_documents": _dispatch_search},
-            max_tool_turns=settings.MAX_TOOL_TURNS,
-            max_tokens=settings.CHAT_MAX_TOKENS,
-        ):
-            if event["type"] == "final":
-                assistant_text = event["assistant_text"]
-                sources = citations.used_in(assistant_text)
-                yield _sse_event({"type": "sources", "sources": sources})
-                continue
-            yield _sse_event(event)
+    message_id = str(uuid4())
+    answer = Answer()
+    saved = False
 
-        if assistant_text:
+    def save() -> list[dict]:
+        nonlocal saved
+        saved = True
+        sources = citations.used_in(answer.text) if answer.origin == "documents" else []
+        if answer.text:
             user_sb.table("messages").insert(
                 {
+                    "id": message_id,
                     "thread_id": str(thread_id),
                     "role": "assistant",
-                    "content": assistant_text,
+                    "content": answer.text,
                     "sources": sources,
+                    "origin": answer.origin,
                 }
             ).execute()
+        return sources
 
-        if thread.title == _DEFAULT_TITLE:
-            new_title = body.content[:60].strip() or _DEFAULT_TITLE
-            if new_title != _DEFAULT_TITLE:
-                thread_service.update_thread_title(user_sb, thread_id, new_title)
-                yield _sse_event({"type": "title", "title": new_title})
+    def event_stream() -> Generator[bytes]:
+        try:
+            yield _sse_event({"type": "start", "message_id": message_id})
+            if thread.title == _DEFAULT_TITLE:
+                title = body.content[:60].strip() or _DEFAULT_TITLE
+                thread_service.update_thread_title(user_sb, thread_id, title)
+                yield _sse_event({"type": "title", "title": title})
 
-    return StreamingResponse(
-        event_stream(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-            "Connection": "keep-alive",
-        },
-    )
+            failed = False
+            for event in stream_answer(
+                chat_client,
+                answer=answer,
+                mode=body.mode,
+                citations=citations,
+                search=search,
+                search_tool=build_search_tool(categories),
+                history=history,
+                user_input=body.content,
+                model=settings.CHAT_MODEL,
+                max_tool_turns=settings.MAX_TOOL_TURNS,
+                max_tokens=settings.CHAT_MAX_TOKENS,
+            ):
+                failed = failed or event["type"] == "error"
+                yield _sse_event(event)
+
+            if not failed and not answer.text:
+                failed = True
+                yield _sse_event(
+                    {"type": "error", "message": "The model returned an empty answer. Try again."}
+                )
+            sources = save()
+            yield _sse_event({"type": "sources", "sources": sources, "origin": answer.origin})
+            if not failed:
+                yield _sse_event({"type": "done"})
+        finally:
+            # The user pressed stop or closed the page: keep what they saw.
+            if not saved:
+                save()
+
+    return AnswerStream(event_stream())

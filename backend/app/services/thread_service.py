@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -53,5 +54,23 @@ def delete_thread(user_sb: Client, thread_id: UUID) -> None:
     user_sb.table("threads").delete().eq("id", str(thread_id)).execute()
 
 
+def search_threads(user_sb: Client, text: str) -> list[Thread]:
+    rows = user_sb.rpc("search_threads", {"search_text": text}).execute().data or []
+    return [_row_to_thread(r) for r in rows]
+
+
+def update_thread(user_sb: Client, thread_id: UUID, changes: dict) -> Thread:
+    get_thread(user_sb, thread_id)
+    if changes:
+        user_sb.table("threads").update(changes).eq("id", str(thread_id)).execute()
+    return get_thread(user_sb, thread_id)
+
+
 def update_thread_title(user_sb: Client, thread_id: UUID, title: str) -> None:
     user_sb.table("threads").update({"title": title}).eq("id", str(thread_id)).execute()
+
+
+def mark_active(user_sb: Client, thread_id: UUID) -> None:
+    """Record new activity, which orders and groups the chat list."""
+    now = datetime.now(UTC).isoformat()
+    user_sb.table("threads").update({"updated_at": now}).eq("id", str(thread_id)).execute()

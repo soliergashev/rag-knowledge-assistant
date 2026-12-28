@@ -32,10 +32,12 @@ def search_documents(
     candidates: int,
     rerank_model: str,
     category: str | None = None,
+    document_ids: list[str] | None = None,
 ) -> dict:
     """Fetch the `candidates` most similar chunks and rerank them to `top_k`.
 
-    If a filter matches nothing, the search is repeated without it and `note`
+    `document_ids` limits every search to those documents.
+    If a category filter matches nothing, the search is repeated without it and `note`
     tells the model so.
     """
     [embedding] = embed_batch(openai_client, [query], embedding_model)
@@ -45,6 +47,7 @@ def search_documents(
             "query_embedding": embedding,
             "match_count": max(candidates, top_k),
             "filter_jsonb": filter_jsonb,
+            "document_ids": document_ids,
         }
         return user_sb.rpc("search_document_chunks", params).execute().data or []
 
@@ -68,6 +71,8 @@ def search_documents(
             "category": (r.get("document_metadata") or {}).get("category"),
             "chunk_index": r["chunk_index"],
             "score": r["similarity"],
+            "page_start": r.get("page_start"),
+            "page_end": r.get("page_end"),
         }
         for r in rows
     ]

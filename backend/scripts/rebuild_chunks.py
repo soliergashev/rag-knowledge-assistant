@@ -15,8 +15,8 @@ import sys
 from app.config import get_settings
 from app.db.supabase_client import get_service_supabase
 from app.services.embedding_service import embed_batch
-from app.services.ingestion_service import chunk_with_hashes
-from app.services.parsing_service import extract_text
+from app.services.ingestion_service import chunk_pages, chunk_with_hashes
+from app.services.parsing_service import extract_with_pages
 from app.tracing import get_openai_client
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -47,8 +47,9 @@ def main() -> int:
     for doc in documents:
         try:
             blob = sb.storage.from_(settings.STORAGE_BUCKET).download(doc["storage_path"])
+            text, page_starts = extract_with_pages(doc["storage_path"], blob)
             chunks = chunk_with_hashes(
-                extract_text(doc["storage_path"], blob),
+                text,
                 chunk_size=settings.CHUNK_SIZE,
                 overlap=settings.CHUNK_OVERLAP,
             )
@@ -73,6 +74,9 @@ def main() -> int:
                 continue
 
             contents = [c for c, _ in chunks]
+            pages = chunk_pages(
+                contents, overlap=settings.CHUNK_OVERLAP, page_starts=page_starts
+            )
             client = get_openai_client()
             embeddings = [
                 e
@@ -87,6 +91,7 @@ def main() -> int:
                     "content": content,
                     "content_hash": digest,
                     "embedding": embedding,
+                    **pages[i],
                 }
                 for i, ((content, digest), embedding) in enumerate(
                     zip(chunks, embeddings, strict=True)

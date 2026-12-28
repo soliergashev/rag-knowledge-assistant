@@ -9,9 +9,10 @@ logger = logging.getLogger(__name__)
 
 
 SYSTEM_PROMPT = (
-    "You are a helpful assistant. When the user asks about their uploaded materials, "
-    "documents, notes, or knowledge base, use the search_documents tool to find "
-    "relevant passages before answering. Search again for every such question, even if "
+    "You answer questions from the user's uploaded documents. Use the search_documents "
+    "tool before answering any factual question, even if the user does not mention "
+    "documents or you already know the answer. Greetings, thanks, and questions about "
+    "this conversation need no search. Search again for every factual question, even if "
     "the conversation already contains the answer: sources are shown to the user only "
     "for searches made in the current turn. Every search result has a number. After "
     "each statement that comes from a result, put that number in square brackets, like "
@@ -19,7 +20,9 @@ SYSTEM_PROMPT = (
     "topic. Use a passage only if it is about the same thing the user asked about; "
     "matching words such as 'response time' are not enough. "
     "If no passage answers the question, say that you could not find it in the documents, "
-    "and do not offer a loosely related rule as the answer or cite any result."
+    "and do not offer a loosely related rule as the answer or cite any result. "
+    "Never add facts from general knowledge, even labeled as such: users rely on every "
+    "statement being backed by their documents."
 )
 
 
@@ -34,6 +37,7 @@ def stream_chat(
     tool_dispatch: dict[str, Callable[[dict], dict]] | None = None,
     max_tool_turns: int = 3,
     max_tokens: int = 4000,
+    system_prompt: str = SYSTEM_PROMPT,
 ) -> Iterator[dict]:
     """Stream a Chat Completions response, optionally driving a tool loop.
 
@@ -49,7 +53,7 @@ def stream_chat(
     and should NOT be forwarded to the SSE wire (so M1's wire format is preserved).
     """
     messages: list[dict] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt},
         *history,
         {"role": "user", "content": user_input},
     ]

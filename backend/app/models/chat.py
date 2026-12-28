@@ -1,11 +1,15 @@
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
 
 class SendMessageRequest(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
+    mode: Literal["documents", "auto"] = "documents"
+    # None searches the whole library.
+    document_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=200)
 
 
 class Source(BaseModel):
@@ -15,6 +19,9 @@ class Source(BaseModel):
     score: float
     category: str | None = None
     number: int | None = None
+    excerpt: str | None = None
+    page_start: int | None = None
+    page_end: int | None = None
 
 
 class MessageOut(BaseModel):
@@ -23,6 +30,12 @@ class MessageOut(BaseModel):
     content: str
     created_at: datetime | None = None
     sources: list[Source] = Field(default_factory=list)
+    origin: Literal["documents", "general", "not_found"] | None = None
+    feedback: Literal[-1, 1] | None = None
+
+
+class FeedbackRequest(BaseModel):
+    value: Literal[-1, 1] | None
 
 
 class CurrentUser(BaseModel):
