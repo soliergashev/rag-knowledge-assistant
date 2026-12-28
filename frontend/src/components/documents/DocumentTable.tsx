@@ -154,7 +154,7 @@ function DocumentMenu({
             <MenuItem icon={<Eye size={16} />} onClick={run(onPreview)}>
               Preview
             </MenuItem>
-            {manage && doc.needs_reprocessing && (
+            {manage && (doc.needs_reprocessing || doc.status === 'failed') && (
               <MenuItem
                 icon={<RefreshCw size={16} />}
                 onClick={run(() => {
@@ -163,7 +163,7 @@ function DocumentMenu({
                     .catch((e: unknown) => toast(errorText(e)));
                 })}
               >
-                Reprocess
+                {doc.status === 'failed' ? 'Try again' : 'Reprocess'}
               </MenuItem>
             )}
             {doc.status === 'ready' && !doc.needs_reprocessing && (

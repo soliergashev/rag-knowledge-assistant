@@ -8,10 +8,10 @@ Run after migration 010, or to retry documents whose extraction failed:
 import logging
 import sys
 
-from app.config import get_settings
 from app.db.supabase_client import get_service_supabase
 from app.services.metadata_service import extract_metadata, get_labeler
 from app.services.parsing_service import extract_text
+from app.services.storage_service import download_file
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -19,11 +19,10 @@ logger = logging.getLogger("backfill_document_metadata")
 
 
 def main() -> int:
-    settings = get_settings()
     sb = get_service_supabase()
     documents = (
         sb.table("documents")
-        .select("id, filename, storage_path")
+        .select("id, filename, storage_path, content_hash")
         .eq("status", "ready")
         .eq("metadata", "{}")
         .execute()
@@ -34,7 +33,7 @@ def main() -> int:
     failed = 0
     for doc in documents:
         try:
-            blob = sb.storage.from_(settings.STORAGE_BUCKET).download(doc["storage_path"])
+            blob = download_file(sb, doc["storage_path"], doc["content_hash"])
             metadata = extract_metadata(
                 get_labeler(), extract_text(doc["storage_path"], blob)
             )

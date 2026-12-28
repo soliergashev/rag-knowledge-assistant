@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     # local models ranked passages worse than the vector search already does.
     LOCAL_RETRIEVAL_TOP_K: int = 10
 
+    # Documents processed at the same time, by each running backend.
+    INGESTION_WORKERS: int = 2
     STORAGE_BUCKET: str = "documents"
     MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024  # 5 MiB
     ALLOWED_EXTENSIONS: list[str] = [".md", ".txt", ".pdf", ".docx", ".html", ".htm"]

@@ -12,3 +12,4 @@ os.environ.setdefault("SUPABASE_URL", "https://test.supabase.co")
 os.environ.setdefault("SUPABASE_ANON_KEY", "anon-test")
 os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "srv-test")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
+os.environ["INGESTION_WORKERS"] = "0"

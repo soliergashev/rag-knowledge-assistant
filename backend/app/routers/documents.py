@@ -5,7 +5,6 @@ from uuid import UUID, uuid4
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     File,
     HTTPException,
@@ -17,17 +16,15 @@ from postgrest.exceptions import APIError
 from supabase import Client
 
 from app.config import get_settings
-from app.deps import get_current_user, get_membership, get_user_jwt_dep, get_user_supabase_dep
+from app.deps import get_current_user, get_membership, get_user_supabase_dep
 from app.models.chat import CurrentUser
 from app.models.document import DocumentOut, DocumentPreview, DocumentStatus, DownloadLink
 from app.models.workspace import Membership
 from app.services.embedding_service import get_embedder
 from app.services.hashing_service import compute_content_hash
-from app.services.ingestion_service import (
-    process_document,
-    process_document_incremental,
-)
 from app.services.parsing_service import extract_text
+from app.services.processing_queue import wake_workers
+from app.services.storage_service import download_file
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -55,6 +52,20 @@ def _to_out(row: dict) -> DocumentOut:
     return DocumentOut(**row, needs_reprocessing=outdated)
 
 
+def _queue_again(user_sb: Client, document_id: UUID | str) -> bool:
+    """False if the document is being processed already."""
+    started = (
+        user_sb.table("documents")
+        .update({"status": DocumentStatus.pending.value, "error": None})
+        .eq("id", str(document_id))
+        .in_("status", [DocumentStatus.ready.value, DocumentStatus.failed.value])
+        .execute()
+        .data
+    )
+    wake_workers()
+    return bool(started)
+
+
 def _require_upload(membership: Membership) -> None:
     if not membership.can_upload:
         raise HTTPException(403, "Only admins can manage documents in this workspace.")
@@ -78,14 +89,12 @@ def _get_managed_document(
 @router.post(
     "", response_model=DocumentOut, status_code=status.HTTP_201_CREATED
 )
-async def upload_document(
+def upload_document(
     response: Response,
-    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     user: CurrentUser = Depends(get_current_user),
     membership: Membership = Depends(get_membership),
     user_sb: Client = Depends(get_user_supabase_dep),
-    user_jwt: str = Depends(get_user_jwt_dep),
 ) -> DocumentOut:
     _require_upload(membership)
     settings = get_settings()
@@ -98,7 +107,7 @@ async def upload_document(
             detail=f"unsupported file type {ext!r}; allowed: {settings.ALLOWED_EXTENSIONS}",
         )
 
-    body = await file.read()
+    body = file.file.read()
     if len(body) == 0:
         raise HTTPException(status_code=400, detail="empty file")
     if len(body) > settings.MAX_UPLOAD_BYTES:
@@ -113,20 +122,26 @@ async def upload_document(
     content_hash = compute_content_hash(body)
     existing = (
         user_sb.table("documents")
-        .select(_COLUMNS)
+        .select(f"{_COLUMNS}, storage_path")
         .eq("content_hash", content_hash)
         .limit(1)
         .execute()
         .data
     )
-    if existing:
+    # Uploading a failed document again is a new attempt, which stores the file anew.
+    retry = [
+        d
+        for d in existing
+        if d["status"] == DocumentStatus.failed.value and _can_manage(membership, user, d)
+    ]
+    if existing and not retry:
         response.status_code = status.HTTP_200_OK
         return _to_out(existing[0])
 
     # Update gate (3.2): same filename, different content → treat
     # as a re-upload of an existing doc. Keep the doc id, overwrite the storage
-    # object, kick off the incremental re-ingest pipeline.
-    existing_by_name = (
+    # object, and queue it. Unchanged passages keep their vectors.
+    to_update = retry or (
         user_sb.table("documents")
         .select("id, user_id, storage_path")
         .eq("filename", filename)
@@ -134,8 +149,8 @@ async def upload_document(
         .execute()
         .data
     )
-    if existing_by_name:
-        doc_row = existing_by_name[0]
+    if to_update:
+        doc_row = to_update[0]
         if not _can_manage(membership, user, doc_row):
             raise HTTPException(409, _NAME_TAKEN)
         document_id = UUID(doc_row["id"])
@@ -165,12 +180,7 @@ async def upload_document(
             }
         ).eq("id", str(document_id)).execute()
 
-        background_tasks.add_task(
-            process_document_incremental,
-            document_id=document_id,
-            user_id=user.id,
-            user_jwt=user_jwt,
-        )
+        wake_workers()
 
         refreshed = (
             user_sb.table("documents")
@@ -224,12 +234,7 @@ async def upload_document(
 
     row = inserted[0]
 
-    background_tasks.add_task(
-        process_document,
-        document_id=document_id,
-        user_id=user.id,
-        user_jwt=user_jwt,
-    )
+    wake_workers()
 
     return _to_out(row)
 
@@ -251,7 +256,7 @@ def list_documents(
 def _get_file_info(user_sb: Client, document_id: UUID) -> dict:
     rows = (
         user_sb.table("documents")
-        .select("user_id, filename, storage_path")
+        .select("user_id, filename, storage_path, content_hash")
         .eq("id", str(document_id))
         .execute()
         .data
@@ -268,10 +273,10 @@ def preview_document(
     user_sb: Client = Depends(get_user_supabase_dep),
 ) -> DocumentPreview:
     """The beginning of the text the app reads from the stored file."""
-    path = _get_file_info(user_sb, document_id)["storage_path"]
-    blob = user_sb.storage.from_(get_settings().STORAGE_BUCKET).download(path)
+    info = _get_file_info(user_sb, document_id)
+    path = info["storage_path"]
     try:
-        text = extract_text(path, blob)
+        text = extract_text(path, download_file(user_sb, path, info["content_hash"]))
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     return DocumentPreview(text=text[:_PREVIEW_CHARS], truncated=len(text) > _PREVIEW_CHARS)
@@ -295,31 +300,14 @@ def download_document(
 @router.post("/{document_id}/reprocess", status_code=status.HTTP_204_NO_CONTENT)
 def reprocess_document(
     document_id: UUID,
-    background_tasks: BackgroundTasks,
     user: CurrentUser = Depends(get_current_user),
     membership: Membership = Depends(get_membership),
     user_sb: Client = Depends(get_user_supabase_dep),
-    user_jwt: str = Depends(get_user_jwt_dep),
 ) -> None:
     """Index the stored file again, for example after a change of embedding model."""
     _get_managed_document(user_sb, document_id, membership, user)
-    started = (
-        user_sb.table("documents")
-        .update({"status": DocumentStatus.pending.value, "error": None})
-        .eq("id", str(document_id))
-        # Two runs at once would store every passage twice.
-        .in_("status", [DocumentStatus.ready.value, DocumentStatus.failed.value])
-        .execute()
-        .data
-    )
-    if not started:
+    if not _queue_again(user_sb, document_id):
         raise HTTPException(status_code=409, detail="This document is already being processed.")
-    background_tasks.add_task(
-        process_document_incremental,
-        document_id=document_id,
-        user_id=user.id,
-        user_jwt=user_jwt,
-    )
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

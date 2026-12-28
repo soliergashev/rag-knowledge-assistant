@@ -1,6 +1,5 @@
 """Documents indexed with another embedding model."""
 
-from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -13,59 +12,41 @@ from app.services.hashing_service import compute_content_hash
 DOC = uuid4()
 
 
-class _Db:
-    """One stored document with one passage; records what is written."""
+class _Job:
+    """A document with one stored passage; records what is written."""
+
+    document_id, storage_path = DOC, "a.txt"
 
     def __init__(self, model: str) -> None:
-        self.model, self.inserted, self.updates = model, [], []
-        self.storage = SimpleNamespace(
-            from_=lambda _: SimpleNamespace(download=lambda _: b"Hello world")
-        )
+        self.embedding_model, self.saved, self.finished = model, None, False
 
-    def table(self, name: str):
-        self.name, self.action = name, "select"
-        return self
+    def download(self) -> bytes:
+        return b"Hello world"
 
-    def select(self, *_):
-        return self
+    def stored_vectors(self) -> dict:
+        return {compute_content_hash(b"Hello world"): "old"}
 
-    eq = single = lambda self, *_: self
+    def save_labels(self, labels: dict) -> None:
+        assert self.saved is None
 
-    def delete(self):
-        self.action = "delete"
-        return self
+    def replace_chunks(self, model: str, chunks: list[dict]) -> None:
+        self.saved = (model, chunks)
 
-    def insert(self, rows):
-        self.action = "insert"
-        self.inserted += rows
-        return self
-
-    def update(self, values):
-        self.action = "update"
-        self.updates.append(values)
-        return self
-
-    def execute(self):
-        if self.action != "select":
-            return SimpleNamespace(data=[])
-        if self.name == "documents":
-            return SimpleNamespace(data={"storage_path": "a.txt", "embedding_model": self.model})
-        old = {"content_hash": compute_content_hash(b"Hello world"), "embedding": "old"}
-        return SimpleNamespace(data=[old])
+    def finish(self) -> None:
+        self.finished = self.saved is not None
 
 
 @pytest.mark.parametrize(("stored_with", "vector"), [("new", "old"), ("other", "fresh")])
 def test_vectors_are_reused_only_from_the_same_model(monkeypatch, stored_with, vector) -> None:
-    db = _Db(stored_with)
-    monkeypatch.setattr(ingestion_service, "get_user_supabase", lambda _: db)
     monkeypatch.setattr(ingestion_service, "get_embedder", lambda: Embedder(None, "new", 1))
     monkeypatch.setattr(ingestion_service, "get_labeler", lambda: None)
     monkeypatch.setattr(ingestion_service, "metadata_or_empty", lambda *_: {})
     monkeypatch.setattr(ingestion_service, "embed_passages", lambda _, t: ["fresh"] * len(t))
-    ingestion_service.process_document_incremental(document_id=DOC, user_id="u", user_jwt="j")
-    assert [r["embedding"] for r in db.inserted] == [vector]
-    assert {"embedding_model": "new"} in db.updates
-    assert db.updates[-1]["status"] == "ready"
+    job = _Job(stored_with)
+    ingestion_service.process_document(job)
+    model, [chunk] = job.saved
+    assert (model, chunk["embedding"], chunk["content"]) == ("new", vector, "Hello world")
+    assert job.finished
 
 
 def test_only_ready_documents_from_another_model_are_marked(monkeypatch) -> None:

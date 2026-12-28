@@ -9,16 +9,15 @@ migration 007 is applied:
 import logging
 import sys
 
-from app.config import get_settings
 from app.db.supabase_client import get_service_supabase
 from app.services.hashing_service import compute_content_hash
+from app.services.storage_service import download_file
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("backfill_document_hashes")
 
 
 def main() -> int:
-    settings = get_settings()
     sb = get_service_supabase()
 
     rows = (
@@ -34,9 +33,7 @@ def main() -> int:
     skipped = 0
     for row in rows:
         try:
-            blob = sb.storage.from_(settings.STORAGE_BUCKET).download(
-                row["storage_path"]
-            )
+            blob = download_file(sb, row["storage_path"], None)
         except Exception as e:
             logger.warning(
                 "skip %s (%s) — storage download failed: %s",

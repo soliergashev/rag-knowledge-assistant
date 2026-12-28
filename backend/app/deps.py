@@ -58,14 +58,6 @@ def require_admin(membership: Membership = Depends(get_membership)) -> Membershi
     return membership
 
 
-def get_user_jwt_dep(
-    creds: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-) -> str:
-    """Raw JWT string — needed when handing auth off to a background task that
-    can't share the request-scoped Supabase client."""
-    return creds.credentials
-
-
 def get_openai_dep() -> OpenAI | None:
     """None when only local models may be used."""
     return None if get_settings().LOCAL_ONLY else get_openai_client()

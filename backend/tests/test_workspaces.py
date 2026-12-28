@@ -14,6 +14,7 @@ from app.main import app
 from app.models.chat import CurrentUser
 from app.routers import documents
 from app.services import workspace_service
+from app.services.hashing_service import compute_content_hash
 
 ME, OTHER = "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"
 WORKSPACE = "00000000-0000-0000-0000-0000000000aa"
@@ -90,6 +91,9 @@ class _Query:
             if self.action == "insert" and self.db.insert_error:
                 raise self.db.insert_error
             self.db.calls.append((self.action, self.name))
+        if self.action == "update":
+            for row in rows:
+                row.update(self.values)
         if self.action == "insert":
             defaults = {"embedding_model": "m", "created_at": NOW, "updated_at": NOW}
             rows = [{**defaults, **self.values}]
@@ -114,8 +118,7 @@ def database(role="admin", uploads=False, owner=ME):
 def call(monkeypatch):
     service = FakeSupabase()
     monkeypatch.setattr(workspace_service, "get_service_supabase", lambda: service)
-    for name in ("process_document", "process_document_incremental"):
-        monkeypatch.setattr(documents, name, lambda **_: None)
+    monkeypatch.setattr(documents, "wake_workers", lambda: None)
 
     def request(db, method, url, **kwargs):
         app.dependency_overrides[deps.get_current_user] = lambda: CurrentUser(id=ME, email="me@x.co")
@@ -199,6 +202,18 @@ def test_losing_a_race_for_a_name_leaves_no_file_behind(call):
     assert [c[0] for c in db.calls] == ["store", "unstore"] and db.calls[0][1] == db.calls[1][1]
 
 
+@pytest.mark.parametrize(
+    ("status", "role", "queued"), [("failed", "admin", True), ("ready", "admin", False), ("failed", "user", False)]
+)
+def test_uploading_a_failed_file_again_retries_it(call, status, role, queued):
+    db = database(role, uploads=True, owner=OTHER)
+    db.tables["documents"][0] |= {"status": status, "content_hash": compute_content_hash(b"hello")}
+    response = upload(call, db, "copy.txt")
+    assert response.status_code == 200
+    assert response.json()["status"] == ("pending" if queued else status)
+    assert [c[0] for c in db.calls] == (["unstore", "store", "update"] if queued else [])
+
+
 @pytest.mark.parametrize("allow_new", [True, False])
 def test_a_new_account(call, monkeypatch, allow_new):
     monkeypatch.setattr(get_settings(), "ALLOW_NEW_WORKSPACES", allow_new)
@@ -274,4 +289,4 @@ def test_every_refusal_in_the_migration_has_a_message():
 def test_only_the_workspace_service_skips_the_access_rules():
     root = Path(__file__).parents[1] / "app"
     users = {p.name for p in root.rglob("*.py") if "get_service_supabase" in p.read_text()}
-    assert users == {"supabase_client.py", "workspace_service.py"}
+    assert users == {"supabase_client.py", "workspace_service.py", "processing_queue.py"}

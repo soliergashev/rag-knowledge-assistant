@@ -18,6 +18,7 @@ from app.db.supabase_client import get_service_supabase
 from app.services.embedding_service import embed_passages, get_embedder
 from app.services.ingestion_service import chunk_pages, chunk_with_hashes
 from app.services.parsing_service import extract_with_pages
+from app.services.storage_service import download_file
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -36,7 +37,7 @@ def main() -> int:
     embedder = get_embedder()
     documents = (
         sb.table("documents")
-        .select("id, user_id, filename, storage_path, embedding_model")
+        .select("id, user_id, filename, storage_path, content_hash, embedding_model")
         .eq("status", "ready")
         .order("created_at")
         .execute()
@@ -47,7 +48,7 @@ def main() -> int:
     failed = 0
     for doc in documents:
         try:
-            blob = sb.storage.from_(settings.STORAGE_BUCKET).download(doc["storage_path"])
+            blob = download_file(sb, doc["storage_path"], doc["content_hash"])
             text, page_starts = extract_with_pages(doc["storage_path"], blob)
             chunks = chunk_with_hashes(
                 text,

@@ -138,6 +138,9 @@ documents and chats.
 Rebuild the same way after changing `SUPABASE_URL` or the anon key, because they are
 built into the website.
 
+Documents that were being processed continue after the restart. The backend processes two
+at a time; set `INGESTION_WORKERS` in `backend/.env` to change that.
+
 Everything worth backing up is in Supabase, plus `backend/.env`. Back up both the
 database **and** the stored files; a database backup does not contain the files. The
 containers and downloaded models can be created again.

@@ -28,6 +28,7 @@ they can check.
 | Retrieval | The model decides when to search; vector search over document chunks, reranked by a small model |
 | Citations | Sources shown with each answer and saved with the message |
 | Ingestion | PDF, DOCX, HTML, Markdown, and text up to 5 MiB, chunked and embedded in the background |
+| Processing queue | Uploads survive a restart, a newer upload always wins, and workspaces take turns |
 | Metadata | Summary, category, and tags per document; search can be limited to a category |
 | Deduplication | Re-uploading identical content creates no new document |
 | Incremental updates | Re-uploading a changed file embeds only the changed chunks |

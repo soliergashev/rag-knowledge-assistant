@@ -10,7 +10,7 @@ A full-stack Retrieval-Augmented Generation app. A team shares a library of docu
 - **Two answer modes** — Documents only (the default) declines when the documents have no answer. Auto then falls back to general AI knowledge, clearly labeled.
 - **Checkable citations** — numbered citations open the exact passage the model used, with its page for PDFs.
 - **Chat** — streaming answers, stop, ratings, and chats that can be searched, starred, and renamed. Light and dark themes, desktop and mobile.
-- **Document ingestion** — drag-and-drop upload of PDF, Word, HTML, Markdown, and text files, background chunking + embedding, live processing status.
+- **Document ingestion** — drag-and-drop upload of PDF, Word, HTML, Markdown, and text files, background chunking + embedding, live processing status. A queue in the database keeps uploads safe across restarts.
 - **Document labels and filters** — each document gets a summary, category, and tags; the assistant can limit a search to one category, and users can pick which documents to search.
 - **Smart re-ingestion** — content-hash deduplication and incremental updates that only re-embed changed chunks.
 - **Cloud or local models** — choose Claude, GPT, or the open models Qwen and Gemma for each question. Search can also run locally, and one setting blocks every cloud AI service. Experimental, see [local models](backend/local_models).
