@@ -11,7 +11,10 @@ logger = logging.getLogger(__name__)
 SYSTEM_PROMPT = (
     "You are a helpful assistant. When the user asks about their uploaded materials, "
     "documents, notes, or knowledge base, use the search_documents tool to find "
-    "relevant passages before answering. Cite document names when you use retrieved content."
+    "relevant passages before answering. Search again for every such question, even if "
+    "the conversation already contains the answer: sources are shown to the user only "
+    "for searches made in the current turn. Cite document names when you use retrieved "
+    "content."
 )
 
 
