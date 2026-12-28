@@ -14,7 +14,10 @@ SYSTEM_PROMPT = (
     "relevant passages before answering. Search again for every such question, even if "
     "the conversation already contains the answer: sources are shown to the user only "
     "for searches made in the current turn. Cite document names when you use retrieved "
-    "content."
+    "content. Search results can be off topic. Use a passage only if it is about the same "
+    "thing the user asked about; matching words such as 'response time' are not enough. "
+    "If no passage answers the question, say that you could not find it in the documents, "
+    "and do not offer a loosely related rule as the answer."
 )
 
 
