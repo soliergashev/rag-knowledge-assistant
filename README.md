@@ -15,6 +15,7 @@ A full-stack Retrieval-Augmented Generation app. A team shares a library of docu
 - **Smart re-ingestion** — content-hash deduplication and incremental updates that only re-embed changed chunks.
 - **Cloud or local models** — choose Claude, GPT, or the open models Qwen and Gemma for each question. Search can also run locally, and one setting blocks every cloud AI service. Experimental, see [local models](backend/local_models).
 - **Workspaces and roles** — admins manage the shared documents and invite people with a link. Users ask questions, and can upload if an admin allows it. Chats stay private, even from admins.
+- **Document API** — a company's own systems add, update, and delete documents with an API key, see [Document API](docs/api.md).
 - **Multi-tenant security** — Postgres Row-Level Security keeps each workspace's documents and each person's chats apart. [Tests](backend/tests/db) run on every push and try to break each rule.
 - **Observability** — every LLM and retrieval call traced in LangSmith.
 
@@ -45,6 +46,7 @@ flowchart LR
     Files[(File storage)]
   end
   UI -- upload --> Ingest
+  Systems[Company systems] -- document API --> Ingest
   Ingest --> Files
   Ingest --> DB
   DB -- live status --> UI
@@ -108,7 +110,7 @@ You are the admin of your own workspace. To share it, open **Members**, create a
 
 Each person belongs to one workspace. An account that already has its own documents or chats cannot join another one. Documents stay in the library when the person who uploaded them leaves.
 
-To run it with Docker, on your own server or with local models only, see [self-hosting](docs/self-hosting.md).
+To upload documents from another system, see the [document API](docs/api.md). To run the app with Docker, on your own server or with local models only, see [self-hosting](docs/self-hosting.md).
 
 ## Tests
 

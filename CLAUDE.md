@@ -17,7 +17,7 @@ RAG app with chat (default), document library and members interfaces. App config
 - Stream chat responses via SSE
 - Use Supabase Realtime for ingestion status updates
 - Module 2+ uses stateless completions - store and send chat history yourself
-- Ingestion is manual file upload only - no connectors or automated pipelines
+- Documents come from manual uploads or the document API (`docs/api.md`) - no connectors to other products
 
 ## Planning
 - Save all plans to `.agent/plans/` folder

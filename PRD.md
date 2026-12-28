@@ -12,7 +12,7 @@ they can check.
 ## Interfaces
 
 1. **Chat** (default) - threaded conversations with streamed, cited answers
-2. **Documents** - manual upload, live processing status, and deletion
+2. **Documents** - upload by hand or through the document API, live processing status, and deletion
 3. **Members** (admins) - people, roles, invitations, and the upload permission
 
 ## Implemented

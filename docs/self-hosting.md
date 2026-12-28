@@ -103,6 +103,9 @@ without owning it.
 On the Members page, admins also change roles, remove people, and decide whether users can
 upload documents. A removed person loses access at once. The documents they uploaded stay.
 
+Admins can also create API keys there, so that your own systems keep the documents up to
+date. See the [document API](api.md).
+
 ## 5. Self-hosted Supabase
 
 Follow the [Supabase guide](https://supabase.com/docs/guides/self-hosting/docker), run
