@@ -1,4 +1,4 @@
-# Agentic RAG
+# RAG Knowledge Assistant
 
 A full-stack Retrieval-Augmented Generation app. Upload your documents and chat with an assistant that answers from them — with streaming responses and inline citations.
 
@@ -29,20 +29,53 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 
 ## Getting Started
 
-**Backend**
+**Prerequisites:** Python 3.11+, a current Node.js LTS release, a [Supabase](https://supabase.com) project, and API keys for OpenAI (embeddings) and OpenRouter (chat). LangSmith is optional.
+
+**1. Database**
+
+In the Supabase SQL editor, run every file in [`backend/app/db/migrations/`](backend/app/db/migrations) in numeric order, starting with `001_threads.sql`. This creates the tables, security policies, vector search function, and private storage bucket.
+
+**2. Backend**
 ```bash
 cd backend
-python -m venv venv && source venv/bin/activate
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # fill in your keys
 uvicorn app.main:app --reload
 ```
 
-**Frontend**
+To run without LangSmith, set `LANGSMITH_TRACING=false` and leave `LANGSMITH_API_KEY` empty.
+
+**3. Frontend** (in a second terminal)
 ```bash
 cd frontend
 npm install
+cp .env.example .env   # Supabase URL, anon key, and backend URL
 npm run dev
 ```
 
-Set your Supabase, OpenAI, and OpenRouter credentials in `backend/.env`.
+Only the Supabase **anon** key belongs in `frontend/.env`. The service-role key bypasses Row-Level Security and must stay in `backend/.env`.
+
+**4. Try it**
+
+Open http://localhost:5173, sign up, upload a file from [`backend/sample_docs/`](backend/sample_docs) on the Documents page, and ask about it in a new chat. Uploads are currently limited to `.md` and `.txt` files up to 5 MiB.
+
+## Tests
+
+```bash
+cd backend && source venv/bin/activate && pytest
+```
+
+## Benchmark
+
+A draft [telecom retrieval benchmark](backend/benchmark) tests search on 42 questions about FCC consumer and carrier rules. The keyword-search baseline finds the exact answer passage in its top 5 results for 74% of questions. Vector search has not been measured yet, and the questions are awaiting expert review.
+
+## Status and Roadmap
+
+Working today: chat, ingestion, vector retrieval with citations, deduplication, and incremental re-ingestion.
+
+Planned: metadata filtering, PDF/DOCX/HTML support, hybrid search with reranking, and a larger, expert-reviewed benchmark that also covers answer quality.
+
+## License
+
+[MIT](LICENSE)
