@@ -68,7 +68,7 @@ cd backend && source venv/bin/activate && pytest
 
 ## Benchmark
 
-A draft [telecom retrieval benchmark](backend/benchmark) tests search on 42 questions about FCC consumer and carrier rules. The keyword-search baseline finds the exact answer passage in its top 5 results for 74% of questions. Vector search has not been measured yet, and the questions are awaiting expert review.
+A draft [telecom retrieval benchmark](backend/benchmark) tests search on 42 questions about FCC consumer and carrier rules. Vector search finds the exact answer passage in its top 5 results for 86% of questions, compared with 74% for keyword search. These results are preliminary: the questions are awaiting expert review.
 
 ## Status and Roadmap
 

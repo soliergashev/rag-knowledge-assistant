@@ -20,18 +20,21 @@ This is a research dataset, not legal advice.
 
 ## Results
 
-Keyword search (BM25), 1,000-character chunks with 200 overlap, 42 questions:
+1,000-character chunks with 200 overlap, 42 questions. Vector search uses
+`text-embedding-3-small`:
 
-| Chunker | Chunks | Passage hit@1 | Passage hit@5 | Passage hit@10 | MRR@10 | Section hit@5 |
-|---|---|---|---|---|---|---|
-| Before fix | 6,886 | 0.405 | 0.643 | 0.738 | 0.500 | 0.857 |
-| Current | 484 | 0.429 | 0.738 | 0.857 | 0.563 | 0.976 |
+| Search | Chunker | Chunks | Passage hit@1 | Passage hit@5 | Passage hit@10 | MRR@10 | Section hit@5 |
+|---|---|---|---|---|---|---|---|
+| BM25 | Before fix | 6,886 | 0.405 | 0.643 | 0.738 | 0.500 | 0.857 |
+| BM25 | Current | 484 | 0.429 | 0.738 | 0.857 | 0.563 | 0.976 |
+| Vector | Current | 484 | 0.667 | 0.857 | 0.952 | 0.758 | 0.976 |
 
 The benchmark corpus exposed a chunking bug: a paragraph break early in a window
 advanced the splitter by one character, producing runs of near-identical chunks.
 Fixing it cut the number of chunks by 93%.
 
-Vector, hybrid, and reranked results are not available yet.
+Vector search runs as exact cosine similarity in memory, not through the app's
+approximate pgvector index. Hybrid and reranked results are not available yet.
 
 **Metrics.** *Passage hit@k*: a chunk with the evidence quote is in the top k.
 *Section hit@k*: any chunk from the right section is in the top k. *MRR@10*: mean

@@ -1,0 +1,229 @@
+{
+  "retriever": "vector",
+  "chunker": "current",
+  "chunk_size": 1000,
+  "overlap": 200,
+  "chunks": 484,
+  "questions_scored": 42,
+  "questions_sha256": "0b9ff4f9d4a8047513743da3e2614fe2c388da243a8a03432e6906ad62f02d33",
+  "metrics": {
+    "passage_hit@1": 0.667,
+    "passage_hit@5": 0.857,
+    "passage_hit@10": 0.952,
+    "passage_mrr@10": 0.758,
+    "section_hit@5": 0.976
+  },
+  "per_question": [
+    {
+      "id": "q001",
+      "passage_rank": 2,
+      "section_rank": 1
+    },
+    {
+      "id": "q002",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q003",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q004",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q005",
+      "passage_rank": 10,
+      "section_rank": 1
+    },
+    {
+      "id": "q006",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q007",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q008",
+      "passage_rank": 3,
+      "section_rank": 1
+    },
+    {
+      "id": "q009",
+      "passage_rank": 2,
+      "section_rank": 1
+    },
+    {
+      "id": "q010",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q011",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q012",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q013",
+      "passage_rank": 3,
+      "section_rank": 1
+    },
+    {
+      "id": "q014",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q015",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q016",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q017",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q018",
+      "passage_rank": 7,
+      "section_rank": 2
+    },
+    {
+      "id": "q019",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q020",
+      "passage_rank": 6,
+      "section_rank": 1
+    },
+    {
+      "id": "q021",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q022",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q023",
+      "passage_rank": 6,
+      "section_rank": 3
+    },
+    {
+      "id": "q024",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q025",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q026",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q027",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q028",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q029",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q030",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q031",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q032",
+      "passage_rank": 3,
+      "section_rank": 1
+    },
+    {
+      "id": "q033",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q034",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q035",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q036",
+      "passage_rank": null,
+      "section_rank": 2
+    },
+    {
+      "id": "q037",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q038",
+      "passage_rank": 2,
+      "section_rank": 2
+    },
+    {
+      "id": "q039",
+      "passage_rank": 4,
+      "section_rank": 1
+    },
+    {
+      "id": "q040",
+      "passage_rank": 1,
+      "section_rank": 1
+    },
+    {
+      "id": "q041",
+      "passage_rank": null,
+      "section_rank": null
+    },
+    {
+      "id": "q042",
+      "passage_rank": 2,
+      "section_rank": 1
+    }
+  ],
+  "embedding_model": "text-embedding-3-small"
+}

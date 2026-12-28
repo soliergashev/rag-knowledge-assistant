@@ -26,13 +26,13 @@ they can check.
 | Deduplication | Re-uploading identical content creates no new document |
 | Incremental updates | Re-uploading a changed file embeds only the changed chunks |
 | Observability | Model and retrieval calls can be traced in LangSmith |
-| Benchmark (draft) | Reproducible keyword-search baseline on telecom questions |
+| Benchmark (draft) | Reproducible keyword and vector search baselines on telecom questions |
 
 ## Planned
 
 | Area | Requirement |
 |------|-------------|
-| Benchmark | Expert-reviewed questions; vector, hybrid, and answer-quality results |
+| Benchmark | Expert-reviewed questions; hybrid, reranked, and answer-quality results |
 | Metadata | Extract category and tags; filter search by them |
 | Formats | PDF, DOCX, and HTML |
 | Hybrid search | Combine keyword and vector search, then rerank |
