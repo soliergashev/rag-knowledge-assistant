@@ -7,22 +7,23 @@ export function useThreads() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    try {
-      setLoading(true);
-      const list = await api.listThreads();
-      setThreads(list);
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    api
+      .listThreads()
+      .then((list) => {
+        if (!cancelled) setThreads(list);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const create = useCallback(async (title?: string): Promise<Thread> => {
     const t = await api.createThread(title);
@@ -41,5 +42,5 @@ export function useThreads() {
     );
   }, []);
 
-  return { threads, loading, error, refresh, create, remove, updateTitle };
+  return { threads, loading, error, create, remove, updateTitle };
 }

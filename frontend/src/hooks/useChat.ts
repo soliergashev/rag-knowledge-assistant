@@ -15,10 +15,7 @@ export function useChat({ threadId, onTitle }: UseChatOptions) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!threadId) {
-      setMessages([]);
-      return;
-    }
+    if (!threadId) return;
     let cancelled = false;
     api
       .listMessages(threadId)
@@ -30,6 +27,7 @@ export function useChat({ threadId, onTitle }: UseChatOptions) {
       });
     return () => {
       cancelled = true;
+      setMessages([]);
     };
   }, [threadId]);
 
