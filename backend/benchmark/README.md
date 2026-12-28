@@ -59,7 +59,7 @@ prompt, and citation code, in Documents only mode:
 | Chat model | Correct (of 42) | Declined unanswerable (of 8) | Cited the labeled passage | Claims backed by citations | Median time |
 |---|---|---|---|---|---|
 | `claude-sonnet-5.6` | 41 (98%) | 8 | 100% | 93% | 4.4 s |
-| `claude-haiku-5.5` | 40 (95%) | 8 | 98% | 80% | 3.4 s |
+| **`claude-haiku-5.5`** (used by the app) | 40 (95%) | 8 | 98% | 80% | 3.4 s |
 | `gemini-3.5-flash-lite` | 39 (93%) | 8 | 86% | 83% | 3.0 s |
 | `gpt-6-luna` | 39 (93%) | 8 | 100% | 90% | 3.1 s |
 | `gpt-4o-mini` | 35 (83%) | 8 | 88% | 88% | 3.9 s |

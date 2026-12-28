@@ -8,7 +8,7 @@ class Settings(BaseSettings):
 
     OPENROUTER_API_KEY: str
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
-    CHAT_MODEL: str = "openai/gpt-4o-mini"
+    CHAT_MODEL: str = "anthropic/claude-haiku-5.5"
     MAX_TOOL_TURNS: int = 3
     # Per model call. OpenRouter reserves credit for the longest possible answer,
     # so with no limit a small balance is refused after a few parallel requests.
