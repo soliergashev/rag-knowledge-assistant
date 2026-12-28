@@ -35,3 +35,6 @@ frontend/.env
 coverage/
 htmlcov/
 .coverage
+
+# Local design references
+claude_design/
