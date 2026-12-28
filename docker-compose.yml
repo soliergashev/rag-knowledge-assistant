@@ -1,0 +1,35 @@
+# The app, using cloud models or an Ollama that runs outside Docker (best on a Mac).
+#   docker compose --env-file backend/.env up --build -d
+# See docs/self-hosting.md.
+name: rag-knowledge-assistant
+
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      # Inside a container, "localhost" is the container itself.
+      LOCAL_BASE_URL: ${DOCKER_LOCAL_BASE_URL:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_SUPABASE_URL: ${SUPABASE_URL:?Add --env-file backend/.env to the command}
+        VITE_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?Add --env-file backend/.env to the command}
+    ports:
+      # Only this computer can connect. For others, put an HTTPS proxy in front.
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

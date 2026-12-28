@@ -94,6 +94,8 @@ Only the Supabase **anon** key belongs in `frontend/.env`. The service-role key 
 
 Open http://localhost:5173, sign up, upload a file from [`backend/sample_docs/`](backend/sample_docs) on the Documents page, and ask about it in a new chat. Uploads can be PDF, Word (`.docx`), HTML, Markdown, or text files up to 5 MiB. Scanned PDFs need text recognition (OCR) first.
 
+To run it with Docker, on your own server or with local models only, see [self-hosting](docs/self-hosting.md).
+
 ## Tests
 
 ```bash

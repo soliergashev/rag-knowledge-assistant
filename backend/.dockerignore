@@ -1,0 +1,6 @@
+# Only what the image needs. Settings and keys are passed in when it starts.
+*
+!requirements.txt
+!app
+!scripts
+**/__pycache__

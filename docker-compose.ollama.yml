@@ -1,0 +1,52 @@
+# Adds Ollama and the local models, for a Linux server with an NVIDIA GPU.
+#   docker compose -f docker-compose.yml -f docker-compose.ollama.yml \
+#     --env-file backend/.env up --build -d
+services:
+  backend:
+    environment:
+      LOCAL_BASE_URL: http://ollama:11434/v1
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:0.40.25
+    # No published port: only the app can reach it.
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  # Downloads the models on the first start (about 17 GB), then exits.
+  models:
+    image: ollama/ollama:0.40.25
+    environment:
+      OLLAMA_HOST: ollama:11434
+    volumes:
+      - ./backend/local_models:/local_models:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        ollama pull qwen3-embedding:0.6b
+        ollama create rag-gemma4 -f /local_models/gemma4.Modelfile
+        ollama create rag-qwen3.5 -f /local_models/qwen3.5.Modelfile
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: on-failure
+
+volumes:
+  ollama:
