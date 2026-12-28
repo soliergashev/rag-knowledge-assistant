@@ -33,3 +33,12 @@ uvicorn app.main:app --reload
 source venv/bin/activate
 pytest
 ```
+
+`tests/db/` runs the migrations on a real database and checks who can read and change
+what. These tests run on GitHub, and are skipped locally unless you point them to a
+Postgres server with pgvector on your own computer:
+
+```bash
+pip install "psycopg[binary]"
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres pytest tests/db
+```
