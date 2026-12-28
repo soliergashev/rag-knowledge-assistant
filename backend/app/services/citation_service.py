@@ -6,16 +6,17 @@ _MARKER = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 
 
 class Citations:
-    """Numbers the passages shown to the model during one answer.
+    """Numbers the passages shown to the model.
 
     A passage found by several searches keeps its first number.
     """
 
     def __init__(self) -> None:
-        self._sources: dict[tuple[str, int], dict] = {}
+        self._sources: dict[tuple[str, int, str], dict] = {}
 
     def add(self, passage: dict) -> int:
-        key = (passage["document_id"], passage["chunk_index"])
+        # The text is part of the key: a document can change during a conversation.
+        key = (passage["document_id"], passage["chunk_index"], passage["content"])
         if key not in self._sources:
             source = {k: v for k, v in passage.items() if k != "content"}
             # Kept with the answer, so a citation always opens the text the model saw.
@@ -30,6 +31,16 @@ class Citations:
         return [by_number[n] for n in dict.fromkeys(mentioned) if n in by_number]
 
 
+def renumber(answer: str, numbers: dict[int, int]) -> str:
+    """Replace each source number; numbers that name no source are dropped."""
+
+    def replace(match: re.Match[str]) -> str:
+        known = [numbers[n] for n in map(int, match[1].split(",")) if n in numbers]
+        return f"[{', '.join(map(str, known))}]" if known else ""
+
+    return _MARKER.sub(replace, answer)
+
+
 def strip_markers(answer: str) -> str:
-    """Remove markers from an old answer: numbers restart with every answer."""
+    """Remove all source markers from an answer."""
     return re.sub(r"[ \t]*" + _MARKER.pattern, "", answer)

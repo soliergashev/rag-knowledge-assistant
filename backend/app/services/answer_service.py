@@ -13,8 +13,9 @@ from typing import Literal
 
 from openai import OpenAI
 
-from app.services.chat_service import stream_chat
+from app.services.chat_service import SYSTEM_PROMPT, stream_chat
 from app.services.citation_service import Citations
+from app.services.history_service import has_general_answer, without_searches
 
 AnswerMode = Literal["documents", "auto"]
 Origin = Literal["documents", "general", "not_found"]
@@ -25,6 +26,16 @@ GENERAL_PROMPT = (
     "when something varies by provider, place, or date, or when you are unsure. Never "
     "claim that a statement comes from the user's documents and never use bracketed "
     "source numbers."
+)
+
+# Only for chats that contain a fallback answer. Without it, the model takes that
+# answer for its own rule-breaking and apologizes for it.
+FALLBACK_NOTE = (
+    " This conversation contains an answer from general knowledge. The user turned on a "
+    "mode that allows this, the app wrote that answer in a separate step, and the user saw "
+    "it labeled as general AI. It was not a mistake, so do not apologize for it or take it "
+    "back. If asked, say it came from general knowledge. Your own answers still follow the "
+    "rules above. Reply to thanks in one short sentence."
 )
 
 
@@ -82,6 +93,7 @@ def stream_answer(
         tool_dispatch={"search_documents": tracked_search},
         max_tool_turns=max_tool_turns,
         max_tokens=max_tokens,
+        system_prompt=SYSTEM_PROMPT + (FALLBACK_NOTE if has_general_answer(history) else ""),
     ):
         if event["type"] == "delta":
             if holding:
@@ -115,7 +127,7 @@ def stream_answer(
     yield {"type": "origin", "origin": "general"}
     for event in stream_chat(
         chat_client,
-        history=history,
+        history=without_searches(history),
         user_input=user_input,
         model=model,
         max_tokens=max_tokens,

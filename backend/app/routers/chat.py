@@ -20,7 +20,8 @@ from app.deps import (
 from app.models.chat import CurrentUser, SendMessageRequest
 from app.services import retrieval_service, thread_service
 from app.services.answer_service import Answer, stream_answer
-from app.services.citation_service import Citations, strip_markers
+from app.services.citation_service import Citations
+from app.services.history_service import build_history
 
 router = APIRouter(prefix="/api/threads", tags=["chat"])
 
@@ -103,21 +104,15 @@ def _sse_event(payload: dict) -> bytes:
     return f"data: {json.dumps(payload)}\n\n".encode()
 
 
-def _load_history(user_sb: Client, thread_id: UUID) -> list[dict]:
+def _load_history(user_sb: Client, thread_id: UUID, citations: Citations) -> list[dict]:
     res = (
         user_sb.table("messages")
-        .select("role, content")
+        .select("role, content, origin, sources")
         .eq("thread_id", str(thread_id))
         .order("created_at")
         .execute()
     )
-    return [
-        {
-            "role": r["role"],
-            "content": strip_markers(r["content"]) if r["role"] == "assistant" else r["content"],
-        }
-        for r in (res.data or [])
-    ]
+    return build_history(res.data or [], citations)
 
 
 @router.post("/{thread_id}/messages")
@@ -131,7 +126,8 @@ def send_message(
 ) -> StreamingResponse:
     thread = thread_service.get_thread(user_sb, thread_id)
     settings = get_settings()
-    history = _load_history(user_sb, thread_id)
+    citations = Citations()
+    history = _load_history(user_sb, thread_id, citations)
     document_ids = [str(d) for d in body.document_ids] if body.document_ids else None
     # With documents picked by hand, a category guess could only hide some of them.
     categories = [] if document_ids else retrieval_service.list_categories(user_sb)
@@ -141,8 +137,6 @@ def send_message(
         {"thread_id": str(thread_id), "role": "user", "content": body.content}
     ).execute()
     thread_service.mark_active(user_sb, thread_id)
-
-    citations = Citations()
 
     def search(args: dict) -> dict:
         output = retrieval_service.search_documents(

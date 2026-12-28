@@ -25,7 +25,6 @@ SYSTEM_PROMPT = (
     "statement being backed by their documents."
 )
 
-
 @traceable(run_type="chain", name="stream_chat")
 def stream_chat(
     chat_client: OpenAI,
@@ -84,6 +83,10 @@ def stream_chat(
                 delta = choice.delta
 
                 if getattr(delta, "content", None):
+                    # Text from before a search and after it are separate paragraphs.
+                    if assistant_text_parts and not text_this_turn:
+                        assistant_text_parts.append("\n\n")
+                        yield {"type": "delta", "content": "\n\n"}
                     text_this_turn.append(delta.content)
                     yield {"type": "delta", "content": delta.content}
 

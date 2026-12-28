@@ -8,6 +8,7 @@ chunk.choices[0].finish_reason).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 
 from app.services.chat_service import stream_chat
 
@@ -84,3 +85,25 @@ def test_stream_chat_finish_reason_on_separate_chunk() -> None:
         stream_chat(client, history=[], user_input="hi", model="m")  # type: ignore[arg-type]
     )
     assert [e["type"] for e in events] == ["delta", "final", "done"]
+
+
+def test_text_before_and_after_a_search_is_two_paragraphs() -> None:
+    call = SimpleNamespace(
+        index=0, id="c1", function=SimpleNamespace(name="search", arguments="{}")
+    )
+    searching = _Chunk(choices=[_Choice(delta=_Delta(tool_calls=[call]), finish_reason="tool_calls")])
+    turns = iter([[_text_chunk("Checking."), searching], [_text_chunk("Five "), _text_chunk("years.")]])
+    client = _FakeOpenAI([])
+    client.chat.completions.create = lambda **_: next(turns)
+    events = list(
+        stream_chat(
+            client,  # type: ignore[arg-type]
+            history=[],
+            user_input="hi",
+            model="m",
+            tools=[{}],
+            tool_dispatch={"search": lambda _: {}},
+        )
+    )
+    assert "".join(e["content"] for e in events if e["type"] == "delta") == "Checking.\n\nFive years."
+    assert events[-2]["assistant_text"] == "Checking.\n\nFive years."
