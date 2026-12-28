@@ -1,13 +1,17 @@
 # RAG Knowledge Assistant
 
+[![CI](https://github.com/soliergashev/rag-knowledge-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/soliergashev/rag-knowledge-assistant/actions/workflows/ci.yml)
+
 A full-stack Retrieval-Augmented Generation app. Upload your documents and chat with an assistant that answers from them — with streaming responses and inline citations.
 
 ## Features
 
 - **Agentic retrieval** — the LLM decides when to search your documents via tool calling, rather than retrieving blindly on every message.
-- **Chat** — threaded conversations with token-by-token streaming over SSE.
+- **Two answer modes** — Documents only (the default) declines when the documents have no answer. Auto then falls back to general AI knowledge, clearly labeled.
+- **Checkable citations** — numbered citations open the exact passage the model used, with its page for PDFs.
+- **Chat** — streaming answers, stop, ratings, and chats that can be searched, starred, and renamed. Light and dark themes, desktop and mobile.
 - **Document ingestion** — drag-and-drop upload of PDF, Word, HTML, Markdown, and text files, background chunking + embedding, live processing status.
-- **Document labels and filters** — each document gets a summary, category, and tags; the assistant can limit a search to one category.
+- **Document labels and filters** — each document gets a summary, category, and tags; the assistant can limit a search to one category, and users can pick which documents to search.
 - **Smart re-ingestion** — content-hash deduplication and incremental updates that only re-embed changed chunks.
 - **Multi-tenant security** — Postgres Row-Level Security so users only ever see their own data.
 - **Observability** — every LLM and retrieval call traced in LangSmith.
@@ -16,13 +20,41 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 
 | Layer | Tech |
 |-------|------|
-| Frontend | React, TypeScript, Tailwind, shadcn/ui, Vite |
+| Frontend | React, TypeScript, Tailwind, Vite |
 | Backend | Python, FastAPI |
 | Database | Supabase (Postgres + pgvector + Auth + Storage) |
 | AI Models | OpenAI (embeddings, document labels), OpenRouter (chat) |
 | Observability | LangSmith |
 
 ## How It Works
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[React app]
+  end
+  subgraph Backend[FastAPI backend]
+    Ingest[Parse, chunk, label, embed]
+    Chat[Chat loop with search tool]
+    Rerank[Rerank 20 to 5]
+  end
+  subgraph Supabase
+    DB[(Postgres + pgvector<br/>Row-Level Security)]
+    Files[(File storage)]
+  end
+  UI -- upload --> Ingest
+  Ingest --> Files
+  Ingest --> DB
+  DB -- live status --> UI
+  UI -- question --> Chat
+  Chat -- search --> DB
+  DB -- candidates --> Rerank
+  Rerank -- numbered passages --> Chat
+  Chat -- streamed, cited answer --> UI
+  Ingest -.-> OpenAI
+  Rerank -.-> OpenAI
+  Chat -.-> OpenRouter
+```
 
 1. **Ingest** — documents are split into overlapping chunks, embedded, and stored in pgvector.
 2. **Retrieve** — the user's query is embedded and matched against chunks by cosine similarity, then a small model reranks the 20 closest and keeps the best 5.
@@ -69,19 +101,27 @@ cd backend && source venv/bin/activate && pytest
 
 ## Benchmark
 
-A draft [telecom retrieval benchmark](backend/benchmark) tests search on 42 questions about FCC consumer and carrier rules. How often the exact answer passage is in the top 5 results:
+A draft [telecom benchmark](backend/benchmark) uses 50 questions about FCC consumer and carrier rules.
+
+**Search.** How often the exact answer passage is in the top 5 results:
 
 | Keyword (BM25) | Vector | Hybrid | Vector + reranking (used by the app) |
 |---|---|---|---|
 | 74% | 86% | 95% | **98%** |
 
-These results are preliminary: the set is small and the questions are awaiting expert review.
+**Answers.** Correct answers to 42 questions, by chat model. Every model also declined all 8 questions the documents cannot answer:
+
+| Claude Sonnet 5.6 | Claude Haiku 5.5 | Gemini 3.5 Flash-Lite | GPT-6 Luna | GPT-4o mini |
+|---|---|---|---|---|
+| 98% | 95% | 93% | 93% | 83% |
+
+These results are preliminary: the set is small, the top four models are too close to rank, answers were graded by a model, and the questions are awaiting expert review.
 
 ## Status and Roadmap
 
-Working today: chat, ingestion, reranked retrieval with citations, category filtering, deduplication, and incremental re-ingestion.
+Working today: everything listed under Features.
 
-Planned: a larger, expert-reviewed benchmark that also covers answer quality.
+Planned: a larger, expert-reviewed benchmark and a public demo.
 
 ## License
 

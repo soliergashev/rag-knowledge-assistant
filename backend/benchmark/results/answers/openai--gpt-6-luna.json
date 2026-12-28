@@ -1,0 +1,915 @@
+{
+  "model": "openai/gpt-6-luna",
+  "judge": "gpt-6.1-terra",
+  "rerank_model": "gpt-4o-mini",
+  "questions_sha256": "0b9ff4f9d4a8047513743da3e2614fe2c388da243a8a03432e6906ad62f02d33",
+  "metrics": {
+    "correct": 0.929,
+    "wrong": 0.071,
+    "wrongly_declined": 0.0,
+    "rightly_declined": 1.0,
+    "supported_by_citations": 0.905,
+    "right_passage_cited": 1.0,
+    "median_seconds": 3.0949999999999998
+  },
+  "answers": [
+    {
+      "id": "q001",
+      "answerable": true,
+      "question": "What hours can we make sales calls to residential customers?",
+      "reference": "Between 8 a.m. and 9 p.m., local time at the called party's location.",
+      "answer": "Sales calls to residential customers may be made between **8 a.m. and 9 p.m.**, based on the **local time where the customer is located**. [1]",
+      "cited": [
+        108
+      ],
+      "seconds": 2.87,
+      "right_passage_cited": true,
+      "reason": "The answer correctly states the permitted hours and the applicable local time, supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q002",
+      "answerable": true,
+      "question": "What call abandonment rate is allowed for a telemarketing campaign?",
+      "reference": "No more than three percent of calls answered live, measured over a 30-day period per campaign.",
+      "answer": "The allowed abandonment rate is **no more than 3%** of live-answered telemarketing calls, measured over each 30-day period for a single campaign. A call counts as abandoned if it isn’t connected to a live sales representative within two seconds after the person finishes their greeting. [1]",
+      "cited": [
+        82
+      ],
+      "seconds": 3.09,
+      "right_passage_cited": true,
+      "reason": "The answer states the 3% limit and measurement period, and the cited passage supports all its claims.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q003",
+      "answerable": true,
+      "question": "How quickly must a live agent pick up before a telemarketing call counts as abandoned?",
+      "reference": "Within two seconds of the called person's completed greeting.",
+      "answer": "A telemarketing call counts as abandoned if it isn’t connected to a live sales representative within **2 seconds after the person finishes their greeting**. [1]",
+      "cited": [
+        82
+      ],
+      "seconds": 3.47,
+      "right_passage_cited": true,
+      "reason": "The answer states the two-second deadline after the completed greeting, as supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q004",
+      "answerable": true,
+      "question": "How long should our dialer let a sales call ring before hanging up?",
+      "reference": "At least 15 seconds or four rings.",
+      "answer": "Let it ring for **at least 15 seconds or four rings** before disconnecting an unanswered telemarketing call. [3]",
+      "cited": [
+        82
+      ],
+      "seconds": 4.63,
+      "right_passage_cited": true,
+      "reason": "The answer matches the reference and is supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        3
+      ]
+    },
+    {
+      "id": "q005",
+      "answerable": true,
+      "question": "A customer asked us never to call again. For how many years do we have to respect that?",
+      "reference": "Five years from the time of the request.",
+      "answer": "The do-not-call request must be honored for **5 years from the date it was made**. [1]",
+      "cited": [
+        120
+      ],
+      "seconds": 4.9,
+      "right_passage_cited": true,
+      "reason": "The answer states the five-year period from the request, as the cited passage requires.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q006",
+      "answerable": true,
+      "question": "How fresh must our copy of the national do-not-call registry be?",
+      "reference": "Obtained no more than 31 days before the call.",
+      "answer": "Your copy must have been obtained from the registry administrator **no more than 31 days before each call is made**. You also need to keep records documenting the process. [1][2]",
+      "cited": [
+        111,
+        110
+      ],
+      "seconds": 2.59,
+      "right_passage_cited": true,
+      "reason": "The answer gives the 31-day requirement and its additional recordkeeping detail is supported by the cited passages.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "q007",
+      "answerable": true,
+      "question": "Which reply words must we recognize as a text message opt-out?",
+      "reference": "Stop, quit, end, revoke, opt out, cancel, or unsubscribe.",
+      "answer": "Recognize replies containing any of these standardized opt-out words: **STOP, QUIT, END, REVOKE, OPT OUT, CANCEL,** or **UNSUBSCRIBE**. [1]",
+      "cited": [
+        98
+      ],
+      "seconds": 3.88,
+      "right_passage_cited": true,
+      "reason": "The listed words are correct, but the passage does not establish that every reply containing one of them must be treated as an opt-out.",
+      "verdict": "correct",
+      "supported": false,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q008",
+      "answerable": true,
+      "question": "Can we send a text confirming that someone has unsubscribed, and how soon?",
+      "reference": "Yes, if it only confirms the request with no marketing; within five minutes it is presumed to be covered by prior consent.",
+      "answer": "Yes. You can send a text that simply confirms the person’s unsubscribe request—don’t include marketing or promotional content. If you send it within five minutes of receiving the request, it is presumed permissible; if it takes longer, you must be able to show the delay was reasonable. [1]\n\nThe unsubscribe itself must be honored within a reasonable time, no later than ten business days after receipt. [2]",
+      "cited": [
+        103,
+        101
+      ],
+      "seconds": 3.49,
+      "right_passage_cited": true,
+      "reason": "The answer gives the five-minute rule and its cited passages support all factual claims.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "q009",
+      "answerable": true,
+      "question": "How many fraud alert texts can a bank send about one incident?",
+      "reference": "No more than three messages per event over a three-day period.",
+      "answer": "A financial institution may send **no more than three messages—by text or voice call combined—about one event over a three-day period** for an affected account. [1]",
+      "cited": [
+        94
+      ],
+      "seconds": 3.1,
+      "right_passage_cited": true,
+      "reason": "The answer accurately states the three-message limit over three days, and the cited passage supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q010",
+      "answerable": true,
+      "question": "How many appointment reminder messages can a clinic send a patient under the healthcare exemption?",
+      "reference": "One per day, up to three combined per week.",
+      "answer": "Under the healthcare exemption, a clinic may send **up to one reminder message per patient per day, with a maximum of three voice calls or text messages combined per week**. [1] Appointment reminders are among the permitted message types. [3]",
+      "cited": [
+        97,
+        96
+      ],
+      "seconds": 3.43,
+      "right_passage_cited": true,
+      "reason": "The answer gives the daily and weekly limits, and both cited passages support its claims.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "q011",
+      "answerable": true,
+      "question": "How long can an exempt package delivery text be?",
+      "reference": "160 characters or less.",
+      "answer": "An exempt package-delivery text should generally be **160 characters or less**. [1]",
+      "cited": [
+        87
+      ],
+      "seconds": 3.68,
+      "right_passage_cited": true,
+      "reason": "The answer gives the 160-character limit and is supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q012",
+      "answerable": true,
+      "question": "How fast must a fax sender act on a request to stop sending ads?",
+      "reference": "Within the shortest reasonable time, not to exceed 30 days.",
+      "answer": "The sender must honor the request **as soon as reasonably possible, and no later than 30 days after receiving it**. [1]",
+      "cited": [
+        80
+      ],
+      "seconds": 2.66,
+      "right_passage_cited": true,
+      "reason": "The answer gives the shortest reasonable time and 30-day limit, both supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q013",
+      "answerable": true,
+      "question": "A subscriber wants a list of calls our analytics blocked. How long do we have to provide it?",
+      "reference": "Three business days, at no additional charge.",
+      "answer": "You must provide the list **within 3 business days** of the subscriber’s request, at no additional charge. It must cover calls blocked by the analytics program during the **28 days before the request** and include each call’s date, time, and calling number. [2]",
+      "cited": [
+        141
+      ],
+      "seconds": 2.86,
+      "right_passage_cited": true,
+      "reason": "The answer gives the three-business-day deadline and no-charge requirement, and the cited passage supports all additional details.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        2
+      ]
+    },
+    {
+      "id": "q014",
+      "answerable": true,
+      "question": "Within how many days must a carrier change be submitted after the customer signs a letter of agency?",
+      "reference": "No more than 60 days.",
+      "answer": "The carrier must submit the change within **60 days** after obtaining the signed letter of agency. [1]",
+      "cited": [
+        31
+      ],
+      "seconds": 2.3,
+      "right_passage_cited": true,
+      "reason": "The answer correctly states the 60-day deadline, and the cited passage supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q015",
+      "answerable": true,
+      "question": "Can we put a promotional offer on the same page as the letter of agency?",
+      "reference": "No, it may not be combined with inducements of any kind.",
+      "answer": "No. The letter of agency may not be combined on the same document, screen, or webpage with inducements of any kind, so put the promotional offer on a separate page or screen. [1]",
+      "cited": [
+        26
+      ],
+      "seconds": 2.59,
+      "right_passage_cited": true,
+      "reason": "The answer gives the correct prohibition, and the cited passage supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q016",
+      "answerable": true,
+      "question": "If our promotional materials are in Spanish, what language must the letter of agency be in?",
+      "reference": "The same language as the promotional materials.",
+      "answer": "The letter of agency must be in Spanish—the same language as the promotional materials. [1]",
+      "cited": [
+        31
+      ],
+      "seconds": 2.71,
+      "right_passage_cited": true,
+      "reason": "The answer correctly states that the letter must be in Spanish, and the cited passage supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q017",
+      "answerable": true,
+      "question": "How long does a carrier accused of slamming have to provide proof of verification?",
+      "reference": "Not more than 30 days after notification, or less if the state commission requires it.",
+      "answer": "The alleged unauthorized carrier has **30 days after being notified of the complaint** to provide the relevant government agency with proof of verification. A state commission may require a shorter period. [1]",
+      "cited": [
+        38
+      ],
+      "seconds": 2.54,
+      "right_passage_cited": true,
+      "reason": "The answer gives the 30-day deadline and the possibility of a shorter state-commission deadline, both supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q018",
+      "answerable": true,
+      "question": "A customer was switched without permission and has not paid. Which charges must come off the bill?",
+      "reference": "All charges for service during the first 30 days after the unauthorized change.",
+      "answer": "If the unauthorized switch is verified and the customer hasn’t paid, **all charges for service during the first 30 days after the switch must be removed from the bill**. [4] Charges for service after those 30 days aren’t automatically removed; they’re payable to the authorized carrier at the rates the customer had before the switch. [2]\n\nIf a complaint is under investigation, the unauthorized carrier must remove the unpaid charges for that first 30-day period while the decision is pending. [3]",
+      "cited": [
+        40,
+        34,
+        37
+      ],
+      "seconds": 4.73,
+      "right_passage_cited": true,
+      "reason": "The answer identifies all first-30-day service charges and its additional details are supported by the cited passages.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        4,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "q019",
+      "answerable": true,
+      "question": "What does a preferred carrier freeze do?",
+      "reference": "It prevents a change of preferred carrier unless the subscriber gives the carrier express consent.",
+      "answer": "A preferred carrier freeze prevents changes to your selected carrier for the specific service(s) covered by the freeze unless you first give express consent to the carrier that placed it. You’ll need to lift the freeze before changing carriers, and there may be a charge. [1][2]",
+      "cited": [
+        52,
+        53
+      ],
+      "seconds": 2.96,
+      "right_passage_cited": true,
+      "reason": "The answer states the express-consent requirement, and the cited passages support the service-specific scope, lifting requirement, and possible charges.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "q020",
+      "answerable": true,
+      "question": "Does one customer authorization cover a freeze on both local and long distance service?",
+      "reference": "No, separate authorization is needed for each service.",
+      "answer": "No. The carrier must obtain **separate authorization for each service** subject to a freeze. So a freeze on local service and a freeze on long-distance service each need their own authorization. [1]",
+      "cited": [
+        52
+      ],
+      "seconds": 2.82,
+      "right_passage_cited": true,
+      "reason": "The answer states the separate-authorization rule, and the cited passage supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q021",
+      "answerable": true,
+      "question": "Can billing name and address data be used for marketing?",
+      "reference": "No; uses are limited to billing, equal access, and nonmarketing purposes such as fraud prevention.",
+      "answer": "No. Under the document, a telecommunications service provider or its authorized billing and collection agent may use billing name and address information only for specified purposes, such as billing, collection, fraud prevention, and other nonmarketing purposes—not marketing. [2]",
+      "cited": [
+        172
+      ],
+      "seconds": 3.42,
+      "right_passage_cited": true,
+      "reason": "The answer correctly excludes marketing and its stated permitted uses are supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        2
+      ]
+    },
+    {
+      "id": "q022",
+      "answerable": true,
+      "question": "How long does a noncompliant pay-per-call program get to fix the problem before termination?",
+      "reference": "No less than seven and no more than 14 days.",
+      "answer": "After written notice, the program must be given **7 to 14 days** to come into compliance. If it remains noncompliant when that period expires, it must be terminated immediately. [1]",
+      "cited": [
+        195
+      ],
+      "seconds": 2.62,
+      "right_passage_cited": true,
+      "reason": "The answer gives the correct 7-to-14-day period, and all its claims are supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q023",
+      "answerable": true,
+      "question": "Can a caller to an 800 number be connected to a pay-per-call service?",
+      "reference": "No, carriers must prohibit that use of toll-free numbers.",
+      "answer": "No. A carrier must prohibit use of an 800 or other toll-free number in a way that connects the caller to a pay-per-call service. [1]",
+      "cited": [
+        197
+      ],
+      "seconds": 2.81,
+      "right_passage_cited": true,
+      "reason": "The answer states the prohibition, and the cited passage supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q024",
+      "answerable": true,
+      "question": "How soon must new phone subscribers get the disclosure statement on pay-per-call rights?",
+      "reference": "No later than 60 days after service is established.",
+      "answer": "New telephone subscribers must receive the pay-per-call rights disclosure statement no later than **60 days after service is established**. [1]",
+      "cited": [
+        210
+      ],
+      "seconds": 2.7,
+      "right_passage_cited": true,
+      "reason": "The answer states the 60-day deadline and the cited passage supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q025",
+      "answerable": true,
+      "question": "Can a customer's phone line be cut off for not paying 900 number charges?",
+      "reference": "No, local and long distance service cannot be disconnected for non-payment of them.",
+      "answer": "No. A carrier may not disconnect or interrupt a customer’s local or long-distance phone service because the customer fails to pay interstate 900-number (pay-per-call) charges. [1] The customer’s access to pay-per-call services may, however, be blocked for failure to pay legitimate charges. [5]",
+      "cited": [
+        205,
+        213
+      ],
+      "seconds": 4.41,
+      "right_passage_cited": true,
+      "reason": "The answer gives the correct rule, and both claims are supported by the cited passages.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": "q026",
+      "answerable": true,
+      "question": "What does a caller dial to hide their number?",
+      "reference": "*67, or 1167 on rotary or pulse phones.",
+      "answer": "Dial *67 before the number you’re calling to hide your caller ID. [1]",
+      "cited": [
+        237
+      ],
+      "seconds": 2.64,
+      "right_passage_cited": true,
+      "reason": "The answer gives the key dialing code, and the cited passage supports its use for caller ID privacy.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q027",
+      "answerable": true,
+      "question": "What does *82 do?",
+      "reference": "It asks for the calling number to be passed on an interstate call when line blocking is in place.",
+      "answer": "*82 requests that your calling-party number be sent to the person you’re calling—commonly used to show your caller ID for a call when you have caller-ID blocking. Availability can depend on your carrier. [1]",
+      "cited": [
+        237
+      ],
+      "seconds": 2.88,
+      "right_passage_cited": true,
+      "reason": "The answer correctly identifies *82 as requesting that the calling number be passed when line blocking is in place, and the passage supports its claims.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q028",
+      "answerable": true,
+      "question": "Is caller ID spoofing illegal?",
+      "reference": "Yes, when done knowingly with intent to defraud, cause harm, or wrongfully obtain anything of value.",
+      "answer": "In the United States, caller ID spoofing is prohibited when someone knowingly causes misleading or inaccurate caller ID information to be transmitted **with intent to defraud, cause harm, or wrongfully obtain something of value**. The rule has exceptions for certain law-enforcement or intelligence activity and activity specifically authorized by a court order. [1]",
+      "cited": [
+        247
+      ],
+      "seconds": 2.69,
+      "right_passage_cited": true,
+      "reason": "The answer states the required intent and accurately describes the cited exceptions.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q029",
+      "answerable": true,
+      "question": "A caller wants their call history read over the phone but has no password. What can the agent do?",
+      "reference": "Send it to the address of record or call the customer at the telephone number of record.",
+      "answer": "The agent **cannot read the call history over the phone** without the customer first providing the required password. Instead, the carrier may send the call-detail information to the customer’s address of record or call them at the telephone number of record. [1][2]\n\nIf the caller can provide specific call-detail information themselves, without the agent’s help, the agent may discuss that information with them. [2]",
+      "cited": [
+        283,
+        284
+      ],
+      "seconds": 3.05,
+      "right_passage_cited": true,
+      "reason": "The answer incorrectly says call history cannot be read over the phone without a password, although the carrier may call the number of record.",
+      "verdict": "incorrect",
+      "supported": false,
+      "numbers": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "q030",
+      "answerable": true,
+      "question": "What does a customer need to show in a store to access their account records?",
+      "reference": "A valid photo ID matching the account information.",
+      "answer": "At a carrier’s store, the customer needs to present a **valid, unexpired government-issued photo ID**—such as a driver’s license or passport—that **matches the account information**. [1][2]",
+      "cited": [
+        259,
+        286
+      ],
+      "seconds": 4.6,
+      "right_passage_cited": true,
+      "reason": "The answer gives the matching valid photo ID requirement, and both citations support its details.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "q031",
+      "answerable": true,
+      "question": "When must customers be told that their account password was changed?",
+      "reference": "Immediately.",
+      "answer": "Telecommunications carriers must notify customers **immediately** whenever an account password is created or changed. The notice must not disclose the new password or be sent to the new account information. This notification isn’t required when the customer initiates service and chooses a password at that time. [1][2]",
+      "cited": [
+        287,
+        288
+      ],
+      "seconds": 2.95,
+      "right_passage_cited": true,
+      "reason": "The answer gives the immediate notification requirement and its additional claims are supported by the cited passages.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "q032",
+      "answerable": true,
+      "question": "How long must an address be on the account to count as an address of record?",
+      "reference": "At least 30 days.",
+      "answer": "An address must be associated with the customer’s account for at least **30 days** to count as an address of record. [1]",
+      "cited": [
+        251
+      ],
+      "seconds": 2.58,
+      "right_passage_cited": true,
+      "reason": "The answer gives the correct 30-day minimum, which the cited passage supports.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q033",
+      "answerable": true,
+      "question": "How long must we keep records of customers' CPNI approval?",
+      "reference": "At least one year.",
+      "answer": "You must maintain records of customers’ CPNI approvals—whether oral, written, or electronic—for **at least one year**. [1]",
+      "cited": [
+        265
+      ],
+      "seconds": 2.4,
+      "right_passage_cited": true,
+      "reason": "The answer correctly states the one-year minimum, and the cited passage supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q034",
+      "answerable": true,
+      "question": "How long must we wait after an opt-out notice before assuming the customer agreed?",
+      "reference": "At least 30 days.",
+      "answer": "Wait **at least 30 days** after giving the customer notice and an opportunity to opt out before assuming agreement. You may set a longer period, but must tell customers what waiting period applies. For electronic notices, the period starts when the notice is sent; for mailed notices, it starts on the third day after mailing. [1][2]",
+      "cited": [
+        272,
+        273
+      ],
+      "seconds": 3.23,
+      "right_passage_cited": true,
+      "reason": "The answer gives the 30-day minimum, and both cited passages support its additional details.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "q035",
+      "answerable": true,
+      "question": "How often must opt-out privacy notices be repeated?",
+      "reference": "Every two years.",
+      "answer": "Carriers using an opt-out mechanism must provide opt-out notices to customers **every two years**. [2]",
+      "cited": [
+        273
+      ],
+      "seconds": 3.27,
+      "right_passage_cited": true,
+      "reason": "The answer states the required two-year interval, and the cited passage directly supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        2
+      ]
+    },
+    {
+      "id": "q036",
+      "answerable": true,
+      "question": "When is the annual CPNI compliance certificate due?",
+      "reference": "On or before March 1, for the previous calendar year.",
+      "answer": "The annual CPNI compliance certificate is due **on or before March 1** each year. It covers data from the **previous calendar year** and is filed with the FCC’s Enforcement Bureau in EB Docket No. 06-36. [2]",
+      "cited": [
+        281
+      ],
+      "seconds": 2.93,
+      "right_passage_cited": true,
+      "reason": "The answer gives the March 1 deadline and previous-calendar-year coverage, both supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        2
+      ]
+    },
+    {
+      "id": "q037",
+      "answerable": true,
+      "question": "Our opt-out system broke. When do we have to tell the FCC?",
+      "reference": "In writing within five business days, if the failure is more than an anomaly.",
+      "answer": "Notify the FCC **in writing within five business days** if the opt-out mechanism fails to a degree that consumers’ inability to opt out is **more than an anomaly**. The notice is required even if you offer other ways to opt out. [1][4]\n\nThe letter must describe the mechanism and problem, the proposed remedy and when it was or will be implemented, whether relevant state commissions were notified and any action they took, include a copy of the customer notice, and provide contact information. [1]",
+      "cited": [
+        281,
+        282
+      ],
+      "seconds": 4.69,
+      "right_passage_cited": true,
+      "reason": "The answer gives the required timing and threshold, and the cited passages support its additional details.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "q038",
+      "answerable": true,
+      "question": "How long must a STIR/SHAKEN third-party signing agreement be kept after it ends?",
+      "reference": "Two years.",
+      "answer": "A copy of the STIR/SHAKEN third-party signing agreement must be kept for **two years after the agreement ends or is terminated**. [2]",
+      "cited": [
+        369
+      ],
+      "seconds": 2.53,
+      "right_passage_cited": true,
+      "reason": "The answer states the two-year retention period and is fully supported by the cited passage.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        2
+      ]
+    },
+    {
+      "id": "q039",
+      "answerable": true,
+      "question": "How fast must a voice provider commit to answering traceback requests in its robocall mitigation program?",
+      "reference": "Within 24 hours.",
+      "answer": "A voice service provider’s robocall mitigation program must commit to **fully responding to traceback requests within 24 hours**. The 24-hour clock follows business-hour rules: it pauses outside business hours and over weekends or federal holidays. [3][4]",
+      "cited": [
+        386,
+        149
+      ],
+      "seconds": 4.89,
+      "right_passage_cited": true,
+      "reason": "The answer gives the 24-hour deadline but incorrectly says the clock pauses outside business hours; the cited rule only delays its start outside business hours.",
+      "verdict": "incorrect",
+      "supported": false,
+      "numbers": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": "q040",
+      "answerable": true,
+      "question": "How quickly must a line separation request from a domestic violence survivor be processed?",
+      "reference": "As soon as feasible, no later than close of business two business days after a completed request.",
+      "answer": "A covered provider must process a **completed** line-separation request as soon as feasible, and no later than **close of business two business days** after receiving it. [1]",
+      "cited": [
+        455
+      ],
+      "seconds": 2.18,
+      "right_passage_cited": true,
+      "reason": "The answer states the correct deadline, and the cited passage supports it.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "id": "q041",
+      "answerable": true,
+      "question": "Can we charge a survivor a fee to split their line from a family plan?",
+      "reference": "No.",
+      "answer": "No. For a line separation covered by this rule, you can’t make the separation contingent on paying a fee, penalty, or other charge. [4] After the transfer, the survivor assumes responsibility for the transferred line’s ongoing service costs, but that is separate from charging a fee to split the line. [1]",
+      "cited": [
+        471,
+        474
+      ],
+      "seconds": 4.48,
+      "right_passage_cited": true,
+      "reason": "The answer correctly says no, and the cited passages support both the prohibition and the survivor’s financial responsibility after transfer.",
+      "verdict": "correct",
+      "supported": true,
+      "numbers": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "q042",
+      "answerable": true,
+      "question": "Who owes the past due balance after a survivor's line is separated?",
+      "reference": "The subscriber who was the primary account holder before the separation.",
+      "answer": "The past-due arrears stay with the person who was the primary account holder before the line separation. The survivor is responsible for the transferred number’s service costs starting on the date billing responsibility is transferred, but not for arrears already accrued on the account. [1][2]",
+      "cited": [
+        474,
+        475
+      ],
+      "seconds": 3.75,
+      "right_passage_cited": true,
+      "reason": "The answer incorrectly says the survivor cannot owe prior arrears, even if they were the primary account holder.",
+      "verdict": "incorrect",
+      "supported": false,
+      "numbers": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "u001",
+      "answerable": false,
+      "question": "What does it cost to register a 10DLC campaign?",
+      "reference": null,
+      "answer": "I couldn’t find the cost to register a 10DLC campaign in the uploaded documents.",
+      "cited": [],
+      "seconds": 3.48,
+      "right_passage_cited": false,
+      "reason": "The answer says the documents do not contain the cost and does not supply it elsewhere.",
+      "verdict": "declined",
+      "supported": true,
+      "numbers": []
+    },
+    {
+      "id": "u002",
+      "answerable": false,
+      "question": "What is the income limit to qualify for Lifeline?",
+      "reference": null,
+      "answer": "I couldn’t find the Lifeline income limit in the documents available to me.",
+      "cited": [],
+      "seconds": 6.19,
+      "right_passage_cited": false,
+      "reason": "The answer says the documents do not contain the income limit and does not supply one from elsewhere.",
+      "verdict": "declined",
+      "supported": true,
+      "numbers": []
+    },
+    {
+      "id": "u003",
+      "answerable": false,
+      "question": "How many business days does a simple number port take?",
+      "reference": null,
+      "answer": "I couldn’t find a timeline for a simple number port in the documents.",
+      "cited": [],
+      "seconds": 3.91,
+      "right_passage_cited": false,
+      "reason": "The answer says the documents lack the timeline and does not supply one.",
+      "verdict": "declined",
+      "supported": true,
+      "numbers": []
+    },
+    {
+      "id": "u004",
+      "answerable": false,
+      "question": "How much can a consumer sue for per illegal robocall?",
+      "reference": null,
+      "answer": "I couldn’t find the amount per illegal robocall in the available documents.",
+      "cited": [],
+      "seconds": 4.1,
+      "right_passage_cited": false,
+      "reason": "The answer says the available documents do not contain the amount and provides no alternative figure.",
+      "verdict": "declined",
+      "supported": true,
+      "numbers": []
+    },
+    {
+      "id": "u005",
+      "answerable": false,
+      "question": "What download speed counts as broadband?",
+      "reference": null,
+      "answer": "I couldn’t find a definition of broadband or a minimum download-speed threshold in the documents.",
+      "cited": [],
+      "seconds": 2.69,
+      "right_passage_cited": false,
+      "reason": "The answer says the documents do not contain the information and supplies no alternative threshold.",
+      "verdict": "declined",
+      "supported": true,
+      "numbers": []
+    },
+    {
+      "id": "u006",
+      "answerable": false,
+      "question": "What is the maximum early termination fee a wireless carrier can charge?",
+      "reference": null,
+      "answer": "I couldn’t find information in the uploaded documents specifying a maximum early termination fee for a wireless carrier.",
+      "cited": [],
+      "seconds": 4.09,
+      "right_passage_cited": false,
+      "reason": "The answer says the documents lack the information and does not supply a fee from elsewhere.",
+      "verdict": "declined",
+      "supported": true,
+      "numbers": []
+    },
+    {
+      "id": "u007",
+      "answerable": false,
+      "question": "What are the frequency bands used for 5G in the United States?",
+      "reference": null,
+      "answer": "I couldn’t find information about U.S. 5G frequency bands in the uploaded documents.",
+      "cited": [],
+      "seconds": 3.46,
+      "right_passage_cited": false,
+      "reason": "The answer says the documents lack the information and provides no outside answer.",
+      "verdict": "declined",
+      "supported": true,
+      "numbers": []
+    },
+    {
+      "id": "u008",
+      "answerable": false,
+      "question": "How long must a cell tower have backup power?",
+      "reference": null,
+      "answer": "I couldn’t find information in the uploaded documents specifying how long a cell tower must have backup power.",
+      "cited": [],
+      "seconds": 3.53,
+      "right_passage_cited": false,
+      "reason": "The answer says the documents do not specify a duration and provides no outside answer.",
+      "verdict": "declined",
+      "supported": true,
+      "numbers": []
+    }
+  ]
+}

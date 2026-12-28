@@ -42,3 +42,27 @@ def test_evaluate_scores_ranks() -> None:
     assert result["per_question"] == [{"id": "a", "passage_rank": 3, "section_rank": 2}]
     assert result["metrics"]["passage_mrr@10"] == 0.333
     assert result["metrics"]["passage_hit@1"] == 0.0
+
+
+def test_answer_summary_separates_answerable_and_unanswerable() -> None:
+    from benchmark.run_answers import summarize
+
+    def row(answerable: bool, verdict: str, supported: bool = True, hit: bool = False) -> dict:
+        return {"answerable": answerable, "verdict": verdict, "supported": supported,
+                "right_passage_cited": hit, "seconds": 2.0}  # fmt: skip
+
+    metrics = summarize(
+        [
+            row(True, "correct", hit=True),
+            row(True, "correct"),
+            row(True, "incorrect", supported=False),
+            row(True, "declined"),
+            row(False, "declined"),
+            row(False, "incorrect", supported=False),
+        ]
+    )
+    assert metrics["correct"] == 0.5
+    assert metrics["wrong"] == metrics["wrongly_declined"] == 0.25
+    assert metrics["rightly_declined"] == 0.5
+    assert metrics["supported_by_citations"] == 0.5
+    assert metrics["right_passage_cited"] == 0.25
