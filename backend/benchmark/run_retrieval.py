@@ -1,0 +1,195 @@
+"""Retrieval benchmark over the FCC corpus.
+
+    python -m benchmark.run_retrieval --retriever bm25
+    python -m benchmark.run_retrieval --retriever vector    # calls OpenAI
+
+A chunk is relevant when it comes from the labeled section and contains the
+labeled evidence quote. Chunking and embeddings use the app's own code and
+settings. Vector search here is exact cosine in memory, not the app's
+approximate pgvector index. Unanswerable questions are not scored: they are for
+answer-quality evaluation.
+"""
+
+import argparse
+import hashlib
+import json
+import math
+import re
+from collections import Counter
+from collections.abc import Callable
+from pathlib import Path
+
+from app.services.ingestion_service import chunk_text
+
+ROOT = Path(__file__).parent
+CHUNK_SIZE, OVERLAP, DEPTH = 1000, 200, 10
+
+Chunk = tuple[str, str]  # (section, text)
+Ranker = Callable[[str], list[int]]
+
+
+def legacy_chunk_text(text: str, *, chunk_size: int, overlap: int) -> list[str]:
+    """The app's chunker before the early-separator fix, kept for comparison."""
+    text = text.strip()
+    if len(text) <= chunk_size:
+        return [text] if text else []
+    chunks, cursor = [], 0
+    while cursor < len(text):
+        end = min(cursor + chunk_size, len(text))
+        if end == len(text):
+            chunks.append(text[cursor:end])
+            break
+        cut = end
+        for sep in ("\n\n", "\n", ". ", " "):
+            idx = text.rfind(sep, cursor, end)
+            if idx > cursor:
+                cut = idx + len(sep)
+                break
+        chunks.append(text[cursor:cut])
+        cursor = max(cut - overlap, cursor + 1)
+    return chunks
+
+
+CHUNKERS = {"current": chunk_text, "legacy": legacy_chunk_text}
+
+
+def load_questions() -> list[dict]:
+    lines = (ROOT / "questions.jsonl").read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines]
+
+
+def load_chunks(chunker: str) -> list[Chunk]:
+    manifest = json.loads((ROOT / "corpus" / "manifest.json").read_text())
+    return [
+        (doc["section"], chunk)
+        for doc in manifest["documents"]
+        for chunk in CHUNKERS[chunker](
+            (ROOT / "corpus" / doc["file"]).read_text(encoding="utf-8"),
+            chunk_size=CHUNK_SIZE,
+            overlap=OVERLAP,
+        )
+    ]
+
+
+def tokenize(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9*]+", text.lower())
+
+
+def bm25_ranker(chunks: list[Chunk], k1: float = 1.5, b: float = 0.75) -> Ranker:
+    counts = [Counter(tokenize(text)) for _, text in chunks]
+    lengths = [sum(c.values()) for c in counts]
+    average = sum(lengths) / len(lengths)
+    df = Counter(term for c in counts for term in c)
+
+    def score(terms: set[str], i: int) -> float:
+        total = 0.0
+        for term in terms:
+            if tf := counts[i][term]:
+                idf = math.log(1 + (len(chunks) - df[term] + 0.5) / (df[term] + 0.5))
+                norm = k1 * (1 - b + b * lengths[i] / average)
+                total += idf * tf * (k1 + 1) / (tf + norm)
+        return total
+
+    def rank(query: str) -> list[int]:
+        terms = set(tokenize(query))
+        scores = [score(terms, i) for i in range(len(chunks))]
+        return sorted(range(len(chunks)), key=lambda i: -scores[i])[:DEPTH]
+
+    return rank
+
+
+def vector_ranker(chunks: list[Chunk]) -> Ranker:
+    from app.config import get_settings
+    from app.services.embedding_service import embed_batch
+    from app.tracing import get_openai_client
+
+    client, model = get_openai_client(), get_settings().EMBEDDING_MODEL
+
+    def embed(texts: list[str]) -> list[list[float]]:
+        vectors = []
+        for start in range(0, len(texts), 200):
+            for v in embed_batch(client, texts[start : start + 200], model):
+                norm = math.sqrt(sum(x * x for x in v))
+                vectors.append([x / norm for x in v])
+        return vectors
+
+    index = embed([text for _, text in chunks])
+
+    def rank(query: str) -> list[int]:
+        [q] = embed([query])
+        scores = [sum(a * b for a, b in zip(q, v, strict=True)) for v in index]
+        return sorted(range(len(chunks)), key=lambda i: -scores[i])[:DEPTH]
+
+    return rank
+
+
+def evaluate(chunks: list[Chunk], questions: list[dict], rank: Ranker) -> dict:
+    per_question = []
+    for q in questions:
+        if not q["answerable"]:
+            continue
+        top = rank(q["question"])
+        passage = section = None
+        for position, i in enumerate(top, start=1):
+            chunk_section, text = chunks[i]
+            if chunk_section != q["section"]:
+                continue
+            section = section or position
+            if q["evidence"] in text:
+                passage = position
+                break
+        per_question.append(
+            {"id": q["id"], "passage_rank": passage, "section_rank": section}
+        )
+
+    def hit(key: str, k: int) -> float:
+        hits = sum(1 for r in per_question if r[key] and r[key] <= k)
+        return round(hits / len(per_question), 3)
+
+    reciprocal = sum(1 / r["passage_rank"] for r in per_question if r["passage_rank"])
+    return {
+        "metrics": {
+            "passage_hit@1": hit("passage_rank", 1),
+            "passage_hit@5": hit("passage_rank", 5),
+            "passage_hit@10": hit("passage_rank", 10),
+            "passage_mrr@10": round(reciprocal / len(per_question), 3),
+            "section_hit@5": hit("section_rank", 5),
+        },
+        "per_question": per_question,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--retriever", choices=["bm25", "vector"], required=True)
+    parser.add_argument("--chunker", choices=list(CHUNKERS), default="current")
+    args = parser.parse_args()
+
+    chunks, questions = load_chunks(args.chunker), load_questions()
+    ranker = bm25_ranker if args.retriever == "bm25" else vector_ranker
+    result = evaluate(chunks, questions, ranker(chunks))
+    report = {
+        "retriever": args.retriever,
+        "chunker": args.chunker,
+        "chunk_size": CHUNK_SIZE,
+        "overlap": OVERLAP,
+        "chunks": len(chunks),
+        "questions_scored": len(result["per_question"]),
+        "questions_sha256": hashlib.sha256(
+            (ROOT / "questions.jsonl").read_bytes()
+        ).hexdigest(),
+        **result,
+    }
+    if args.retriever == "vector":
+        from app.config import get_settings
+
+        report["embedding_model"] = get_settings().EMBEDDING_MODEL
+
+    out = ROOT / "results" / f"{args.retriever}-{args.chunker}.json"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps({k: v for k, v in report.items() if k != "per_question"}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

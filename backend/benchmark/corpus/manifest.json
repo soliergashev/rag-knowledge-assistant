@@ -1,0 +1,510 @@
+{
+  "source": "https://www.ecfr.gov/api/versioner/v1/full/2026-12-22/title-47.xml?part=64",
+  "edition": "2026-12-22",
+  "documents": [
+    {
+      "file": "47-cfr-64.1100.md",
+      "section": "64.1100",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1100",
+      "sha256": "cb6ea278b5872ddc028963b98c2dada0386e5e944afd9acdc546abe09c413a84"
+    },
+    {
+      "file": "47-cfr-64.1110.md",
+      "section": "64.1110",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1110",
+      "sha256": "978c33cb55e70a67e5c9585e522e98997ed95ee963bd5ba0e37ad137b659f045"
+    },
+    {
+      "file": "47-cfr-64.1120.md",
+      "section": "64.1120",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1120",
+      "sha256": "6c23c7fd7d7d88c99ac0d848223b993a847312741f19a6397b9c05f723315ca1"
+    },
+    {
+      "file": "47-cfr-64.1130.md",
+      "section": "64.1130",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1130",
+      "sha256": "94a28f3970af03552053ade729fb21c2cda1e79b2e46447d48f98bcbd37b02d7"
+    },
+    {
+      "file": "47-cfr-64.1140.md",
+      "section": "64.1140",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1140",
+      "sha256": "94650f1ac5917f4d90812bc5809cc24eb3e45be3233527006a3528acfb712c68"
+    },
+    {
+      "file": "47-cfr-64.1150.md",
+      "section": "64.1150",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1150",
+      "sha256": "ee1e16302a9d7814f329654c764c69a17d3020b7c4b7f03106c87aee2c95cca1"
+    },
+    {
+      "file": "47-cfr-64.1160.md",
+      "section": "64.1160",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1160",
+      "sha256": "a53c7a505ca03a5442fbb4e6bba0a6790e67a80a5a441d244807664e124685f8"
+    },
+    {
+      "file": "47-cfr-64.1170.md",
+      "section": "64.1170",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1170",
+      "sha256": "547a784071a33f9ead8da2744186579baffd117b1d42c1c35c64984ba795446d"
+    },
+    {
+      "file": "47-cfr-64.1190.md",
+      "section": "64.1190",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1190",
+      "sha256": "b190bed2e6f965dc4274ce88aa2141a88082f40b320e0e74089223eaed43b358"
+    },
+    {
+      "file": "47-cfr-64.1195.md",
+      "section": "64.1195",
+      "topic": "carrier-changes",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1195",
+      "sha256": "4e12e6798016e635c0530490d5d3425f2746f78d23b27641c75bac646ced425d"
+    },
+    {
+      "file": "47-cfr-64.1200.md",
+      "section": "64.1200",
+      "topic": "telemarketing",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1200",
+      "sha256": "378ce31ef3be84a3acb1dabdf2cf772b48ae8a32381aa6e3135c18882e985d5b"
+    },
+    {
+      "file": "47-cfr-64.1201.md",
+      "section": "64.1201",
+      "topic": "telemarketing",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1201",
+      "sha256": "d12faa1dafdd3dda8a7d7a14204e582bba35e500f59822234d74349e073eb6b5"
+    },
+    {
+      "file": "47-cfr-64.1202.md",
+      "section": "64.1202",
+      "topic": "telemarketing",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1202",
+      "sha256": "24683adeca70de3477e0d322c8ff5cdcca13699ede3665fa4f9f963db1efe84a"
+    },
+    {
+      "file": "47-cfr-64.1203.md",
+      "section": "64.1203",
+      "topic": "telemarketing",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1203",
+      "sha256": "520531994ee8d4b40aa157ee83876e2435d63bb28d488f23c0514e38df74641a"
+    },
+    {
+      "file": "47-cfr-64.1204.md",
+      "section": "64.1204",
+      "topic": "telemarketing",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1204",
+      "sha256": "0e58aa5049533b42dfff641f2877e3a2c06033835ef0a008f255d1e35539f56d"
+    },
+    {
+      "file": "47-cfr-64.1501.md",
+      "section": "64.1501",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1501",
+      "sha256": "595ae79926dd560d61dda4bda63d5111a2de2e5017675c35873c806bc04b3763"
+    },
+    {
+      "file": "47-cfr-64.1502.md",
+      "section": "64.1502",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1502",
+      "sha256": "1ac78d5876123e6c5f66572bb62affd178897c28226e34dbe10038237a7afbbc"
+    },
+    {
+      "file": "47-cfr-64.1503.md",
+      "section": "64.1503",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1503",
+      "sha256": "e77107a185f59adc557c95e37162e683f1ea766f2f7504011ada00c7abdd474a"
+    },
+    {
+      "file": "47-cfr-64.1504.md",
+      "section": "64.1504",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1504",
+      "sha256": "104fdf4a54b582d0def7a2b231f18a742672991eb6ab6faf3f3d689a39f0f5cb"
+    },
+    {
+      "file": "47-cfr-64.1505.md",
+      "section": "64.1505",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1505",
+      "sha256": "a09323a4e1fc328190b0f635f49225cc62be089b72e8f542742aca3be83b3dbe"
+    },
+    {
+      "file": "47-cfr-64.1506.md",
+      "section": "64.1506",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1506",
+      "sha256": "e3b7b667ac408199c80ebd0a57fcd763f75d8a18fa8823b13b04db887af769db"
+    },
+    {
+      "file": "47-cfr-64.1507.md",
+      "section": "64.1507",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1507",
+      "sha256": "af2f41634627b1e6c932a443a41d636af11f5e7bb7cccd43d620cbccec80fdf7"
+    },
+    {
+      "file": "47-cfr-64.1508.md",
+      "section": "64.1508",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1508",
+      "sha256": "764c8353014b82f6984b50f37227eb4a200a32dd0268ba54135d70dc1ae24992"
+    },
+    {
+      "file": "47-cfr-64.1509.md",
+      "section": "64.1509",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1509",
+      "sha256": "1e2883b3b79289252a0c3db797c8813817f80898a9e83b75ee2726bbe2a7a663"
+    },
+    {
+      "file": "47-cfr-64.1510.md",
+      "section": "64.1510",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1510",
+      "sha256": "43099684a728a957d8d6c6faf0221b63f768f503d8dbff84a84e287bacfc7e81"
+    },
+    {
+      "file": "47-cfr-64.1511.md",
+      "section": "64.1511",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1511",
+      "sha256": "01beb2efa2fb0c1299f0a2564fa23fe24554c2707d32feb261dee1ecdfcf18f2"
+    },
+    {
+      "file": "47-cfr-64.1512.md",
+      "section": "64.1512",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1512",
+      "sha256": "3335b513a5f4ed2f175b6d252ceee67390f1857aca1766c52752f01b6b59b8f1"
+    },
+    {
+      "file": "47-cfr-64.1513.md",
+      "section": "64.1513",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1513",
+      "sha256": "2b7784475a487df961f0b0a3047291ab71fe672b6975ae573e0887b646126f59"
+    },
+    {
+      "file": "47-cfr-64.1514.md",
+      "section": "64.1514",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1514",
+      "sha256": "f14e6f9dccb475f301ebe818a514eb310868ce61b538c5f712236a24d7187faa"
+    },
+    {
+      "file": "47-cfr-64.1515.md",
+      "section": "64.1515",
+      "topic": "pay-per-call",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1515",
+      "sha256": "54b9efc086fd0d0f3750f4eddad9ef99aa892b1ba45410d2b2777d57ea5eb961"
+    },
+    {
+      "file": "47-cfr-64.1600.md",
+      "section": "64.1600",
+      "topic": "caller-id-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1600",
+      "sha256": "1e73f66cd2ca9b4944972efea0cce1e20ad7fd8da212e516db048f3f352bfeb6"
+    },
+    {
+      "file": "47-cfr-64.1601.md",
+      "section": "64.1601",
+      "topic": "caller-id-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1601",
+      "sha256": "649544b57637ff5e4bf95c48816e8eaa1fab98b060ecdbbb37c0394de1deca4f"
+    },
+    {
+      "file": "47-cfr-64.1602.md",
+      "section": "64.1602",
+      "topic": "caller-id-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1602",
+      "sha256": "644a9fab44f3e87b4c284ae5ab3d01dce8fdf0635f2ab5be99504317de28c80b"
+    },
+    {
+      "file": "47-cfr-64.1604.md",
+      "section": "64.1604",
+      "topic": "caller-id-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1604",
+      "sha256": "f5db9c2f63f42b92eb48ff001050783dbaea86f698d99c4df0a754a7003f7505"
+    },
+    {
+      "file": "47-cfr-64.1606.md",
+      "section": "64.1606",
+      "topic": "caller-id-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.1606",
+      "sha256": "60b3e061aad7f47ef5d76763075492a76efeb31146e8a01e59adf4f0e7dd7435"
+    },
+    {
+      "file": "47-cfr-64.2001.md",
+      "section": "64.2001",
+      "topic": "customer-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2001",
+      "sha256": "0ec1ecf2b1e281960abc9238367c7b7a1cd422c13532cc95be9246e52cd78dde"
+    },
+    {
+      "file": "47-cfr-64.2003.md",
+      "section": "64.2003",
+      "topic": "customer-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2003",
+      "sha256": "3c396d48440525acdb2f1f63d0dde8b1c6d02a7e07f92114b3b77f405e679f3e"
+    },
+    {
+      "file": "47-cfr-64.2005.md",
+      "section": "64.2005",
+      "topic": "customer-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2005",
+      "sha256": "a5a4060f6d636a2ac938653c4a772ef2100c72cfdb23952ad3d9e2c76f2982d2"
+    },
+    {
+      "file": "47-cfr-64.2007.md",
+      "section": "64.2007",
+      "topic": "customer-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2007",
+      "sha256": "4bed2c4df56a9bb0bf252b19f2334f479192ab754a210bdf87b8bff30dc464b1"
+    },
+    {
+      "file": "47-cfr-64.2008.md",
+      "section": "64.2008",
+      "topic": "customer-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2008",
+      "sha256": "563c0fe8996b58f0e7470006b2460dcb8dea095ba9b42f49b31daae203782d81"
+    },
+    {
+      "file": "47-cfr-64.2009.md",
+      "section": "64.2009",
+      "topic": "customer-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2009",
+      "sha256": "11d9aefe1fd88aa57cca71ec176eeccc83a1529909634011eadf21d9612eb74d"
+    },
+    {
+      "file": "47-cfr-64.2010.md",
+      "section": "64.2010",
+      "topic": "customer-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2010",
+      "sha256": "543d15486f43295b41a7bfbf6ca8ee85d9d8217161ce5589b94f2d31bb98a11d"
+    },
+    {
+      "file": "47-cfr-64.2011.md",
+      "section": "64.2011",
+      "topic": "customer-privacy",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2011",
+      "sha256": "8e36cc7060fcb8da2e939a69be0421df55ef7433eb789c57ad7fde131efbea37"
+    },
+    {
+      "file": "47-cfr-64.2400.md",
+      "section": "64.2400",
+      "topic": "billing",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2400",
+      "sha256": "d6ded28d48cb8ec07bf54ca90502e1f1dcc8ac35329fb41532be950d146084f7"
+    },
+    {
+      "file": "47-cfr-64.2401.md",
+      "section": "64.2401",
+      "topic": "billing",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.2401",
+      "sha256": "aa02b8765f35199ad3a56bd196c54df54135a3fbd8d025ce1cb4f62b9e03ac66"
+    },
+    {
+      "file": "47-cfr-64.3100.md",
+      "section": "64.3100",
+      "topic": "mobile-messages",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.3100",
+      "sha256": "9addde0bb7050a6a4d3162c262798475074a974c4a2a9f8d3ee44f3486231f65"
+    },
+    {
+      "file": "47-cfr-64.4000.md",
+      "section": "64.4000",
+      "topic": "account-records",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.4000",
+      "sha256": "ee9ec1589ea2479d65c2224feb021ee42cd55ed68d5a503328742d5cb7de333e"
+    },
+    {
+      "file": "47-cfr-64.4001.md",
+      "section": "64.4001",
+      "topic": "account-records",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.4001",
+      "sha256": "9ec46f035ad5c77529d29d47fb64ea05828d43816a9047d079ff6e49a5a6a95e"
+    },
+    {
+      "file": "47-cfr-64.4002.md",
+      "section": "64.4002",
+      "topic": "account-records",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.4002",
+      "sha256": "325ebbde4c93f201b1bb029aa49e6b308fd30e1d4a51260c269ee84c89529d69"
+    },
+    {
+      "file": "47-cfr-64.4003.md",
+      "section": "64.4003",
+      "topic": "account-records",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.4003",
+      "sha256": "e10d7edc2d6e25fb51177fc96018b3f909619a52673da9d98865ca8877df0c2c"
+    },
+    {
+      "file": "47-cfr-64.4004.md",
+      "section": "64.4004",
+      "topic": "account-records",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.4004",
+      "sha256": "a604b8da814f7b1d3540bfc355d4107b37ce64e391a5a643fed1012043de38ec"
+    },
+    {
+      "file": "47-cfr-64.4005.md",
+      "section": "64.4005",
+      "topic": "account-records",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.4005",
+      "sha256": "59f1392c34f8378912aef38bcd05fc74f3751c1a755cd60f0e8c9543b37fcad6"
+    },
+    {
+      "file": "47-cfr-64.4006.md",
+      "section": "64.4006",
+      "topic": "account-records",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.4006",
+      "sha256": "d1f6c5905a52e03a66e7bf1e2d84af05af03119353ee26950aa3a1390b241624"
+    },
+    {
+      "file": "47-cfr-64.6300.md",
+      "section": "64.6300",
+      "topic": "caller-id-authentication",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6300",
+      "sha256": "7375d2dd0a220d2a59f4be0d3553457f51465f149ad490fce92050b8fbb01b51"
+    },
+    {
+      "file": "47-cfr-64.6301.md",
+      "section": "64.6301",
+      "topic": "caller-id-authentication",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6301",
+      "sha256": "66f1924551194ea8267304367550a69dc68fa02679bd3f56547c7453c2d0d043"
+    },
+    {
+      "file": "47-cfr-64.6302.md",
+      "section": "64.6302",
+      "topic": "caller-id-authentication",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6302",
+      "sha256": "249730891f5a5b34406ceb4166d2d193e548fee2425f1d84c6d284f72c69044d"
+    },
+    {
+      "file": "47-cfr-64.6303.md",
+      "section": "64.6303",
+      "topic": "caller-id-authentication",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6303",
+      "sha256": "44116d4c970b7534d1b903c648b5c10be12dce7f62aec2103459d37f2a61b170"
+    },
+    {
+      "file": "47-cfr-64.6304.md",
+      "section": "64.6304",
+      "topic": "caller-id-authentication",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6304",
+      "sha256": "b599e26db6bc93845ff17cef49d5a02fd86a5f33473c962db87a1be29179832b"
+    },
+    {
+      "file": "47-cfr-64.6305.md",
+      "section": "64.6305",
+      "topic": "caller-id-authentication",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6305",
+      "sha256": "330c18e82f4848d62c1b51d31f2cccebd4800d0dd48993aa4afd557967db1dd5"
+    },
+    {
+      "file": "47-cfr-64.6306.md",
+      "section": "64.6306",
+      "topic": "caller-id-authentication",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6306",
+      "sha256": "12ac6f32c54f1753130b858ffe5ac261fc6903a1745d58d908b90c4908d1f326"
+    },
+    {
+      "file": "47-cfr-64.6307.md",
+      "section": "64.6307",
+      "topic": "caller-id-authentication",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6307",
+      "sha256": "d6e679d8be46465905422400c4b806603981a878d13b0869f8c89dd41f3a3b83"
+    },
+    {
+      "file": "47-cfr-64.6308.md",
+      "section": "64.6308",
+      "topic": "caller-id-authentication",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6308",
+      "sha256": "251272bf5bd8ad2e040d0fe3fa7ce8810b1041b0756b2caefbc85510c8645856"
+    },
+    {
+      "file": "47-cfr-64.6400.md",
+      "section": "64.6400",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6400",
+      "sha256": "08b8cb734251fdf5e6c03d9fc73e1b27110fbc5e87e45412ed4117af14f67e4f"
+    },
+    {
+      "file": "47-cfr-64.6401.md",
+      "section": "64.6401",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6401",
+      "sha256": "6f6a688adb5f5e26850701bd6e00b6c30ed4a5d5bb457a5102b4e979bfed6ec2"
+    },
+    {
+      "file": "47-cfr-64.6402.md",
+      "section": "64.6402",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6402",
+      "sha256": "b0e17cebadeb89b7de513245caec1da0004e39fc62e82542221c050e57006be5"
+    },
+    {
+      "file": "47-cfr-64.6403.md",
+      "section": "64.6403",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6403",
+      "sha256": "4c6b9366f88a75cb2fe2e595fbfce88fb965c2b1450a3e241d7d3d5ea4b89c28"
+    },
+    {
+      "file": "47-cfr-64.6404.md",
+      "section": "64.6404",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6404",
+      "sha256": "156f58bf14124185ed6e1c251e2ca79ba9c0287e845fd7591bcce261488f63e0"
+    },
+    {
+      "file": "47-cfr-64.6405.md",
+      "section": "64.6405",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6405",
+      "sha256": "88b05c4aec45ce9b0a21ed59279cd6e376edd7a59264a8fecdec0da0ffa5f885"
+    },
+    {
+      "file": "47-cfr-64.6406.md",
+      "section": "64.6406",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6406",
+      "sha256": "1d4745d245cc787f85093be11dc5e8a947df2bca5db0fdcbd853af373d233bf2"
+    },
+    {
+      "file": "47-cfr-64.6407.md",
+      "section": "64.6407",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6407",
+      "sha256": "7bad72cc9c3c4d98bd5626e60b0e9469a073a0289bf7c3df8884adec0f911f99"
+    },
+    {
+      "file": "47-cfr-64.6408.md",
+      "section": "64.6408",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6408",
+      "sha256": "f6a8d39c462bc73431cdba8ab9b731e9981eb3a41097f718d97a974dba1cf4bc"
+    },
+    {
+      "file": "47-cfr-64.6409.md",
+      "section": "64.6409",
+      "topic": "survivor-protections",
+      "source": "https://www.ecfr.gov/on/2026-12-22/title-47/section-64.6409",
+      "sha256": "0da7367fa56e988ccad4e92dbb2446f8f76b01083e0ad58a9f412435451b2916"
+    }
+  ]
+}
