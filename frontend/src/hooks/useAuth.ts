@@ -5,8 +5,12 @@ export interface AuthContextValue {
   session: Session | null;
   user: User | null;
   loading: boolean;
+  /** Signed in through a password reset link, and no new password chosen yet. */
+  recovering: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string) => Promise<{ error: string | null }>;
+  requestPasswordReset: (email: string) => Promise<{ error: string | null }>;
+  changePassword: (password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 }
 

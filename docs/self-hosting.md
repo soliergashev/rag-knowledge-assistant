@@ -34,7 +34,9 @@ against 40 for the default cloud model. See the [benchmark](../backend/benchmark
 
 ## 3. Prepare
 
-1. Set up the database as described in the [README](../README.md#getting-started).
+1. Set up the database as described in the [README](../README.md#getting-started). For the
+   email links, use the address where people will open the app, for example
+   `https://assistant.example.com`.
 2. Create the settings file, fill in your Supabase values, and add the settings from
    step 1. With `LOCAL_ONLY=true`, leave both AI keys empty.
    ```bash
@@ -80,6 +82,9 @@ assistant.example.com {
     reverse_proxy localhost:8080
 }
 ```
+
+Supabase's built-in email service is meant for testing and sends only a few emails an
+hour. For real use, set up your own SMTP server in the Supabase authentication settings.
 
 Anyone who can open the page can sign up. To prevent that, turn off new sign-ups in the
 Supabase authentication settings and invite users instead.

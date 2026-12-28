@@ -2,19 +2,29 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Logo } from '../ui/Logo';
 import { ThemeToggle } from './ThemeToggle';
 
+type Field = 'email' | 'current-password' | 'new-password';
+
 interface Props {
   title: string;
-  action: string;
-  busyText: string;
+  text?: string;
+  /** Without fields, the card is only a message. */
+  fields?: Field[];
+  action?: string;
+  busyText?: string;
   /** Resolves to an error message, or null on success. */
-  onSubmit: (email: string, password: string) => Promise<string | null>;
+  onSubmit?: (values: {
+    email: string;
+    password: string;
+  }) => Promise<string | null>;
   info?: string | null;
-  footer: ReactNode;
+  footer?: ReactNode;
 }
 
-/** The form shared by the sign-in and sign-up pages. */
+/** The form shared by the pages for signing in, signing up, and passwords. */
 export function AuthCard({
   title,
+  text,
+  fields = [],
   action,
   busyText,
   onSubmit,
@@ -28,9 +38,10 @@ export function AuthCard({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!onSubmit) return;
     setBusy(true);
     setError(null);
-    setError(await onSubmit(email, password));
+    setError(await onSubmit({ email, password }));
     setBusy(false);
   };
 
@@ -48,38 +59,46 @@ export function AuthCard({
           RAG Knowledge Assistant
         </div>
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        <label className="block">
-          <span className="mb-1.5 block text-nav">Email</span>
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            className="input w-full"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-nav">Password</span>
-          <input
-            type="password"
-            required
-            minLength={6}
-            className="input w-full"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        {text && <p className="text-muted">{text}</p>}
+        {fields.map((field) => {
+          const isEmail = field === 'email';
+          return (
+            <label key={field} className="block">
+              <span className="mb-1.5 block text-nav">
+                {isEmail
+                  ? 'Email'
+                  : field === 'new-password'
+                    ? 'New password'
+                    : 'Password'}
+              </span>
+              <input
+                type={isEmail ? 'email' : 'password'}
+                autoComplete={field}
+                required
+                minLength={isEmail ? undefined : 6}
+                className="input w-full"
+                value={isEmail ? email : password}
+                onChange={(e) =>
+                  (isEmail ? setEmail : setPassword)(e.target.value)
+                }
+              />
+            </label>
+          );
+        })}
         {error && (
           <p role="alert" className="text-danger-ink">
             {error}
           </p>
         )}
         {info && <p className="text-docs-ink">{info}</p>}
-        <button className="btn-primary w-full" disabled={busy}>
-          {busy ? busyText : action}
-        </button>
-        <p className="text-center text-[13px] text-muted">{footer}</p>
+        {action && (
+          <button className="btn-primary w-full" disabled={busy}>
+            {busy ? busyText : action}
+          </button>
+        )}
+        {footer && (
+          <p className="text-center text-[13px] text-muted">{footer}</p>
+        )}
       </form>
     </div>
   );

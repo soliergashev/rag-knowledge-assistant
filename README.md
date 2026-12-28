@@ -69,6 +69,8 @@ flowchart LR
 
 In the Supabase SQL editor, run every file in [`backend/app/db/migrations/`](backend/app/db/migrations) in numeric order, starting with `001_threads.sql`. This creates the tables, security policies, vector search function, and private storage bucket.
 
+For links in confirmation and password reset emails, open **Authentication → URL Configuration** in Supabase. Set the Site URL to the app's address, such as `http://localhost:5173`, and add `http://localhost:5173/reset-password` to the redirect URLs.
+
 **2. Backend**
 ```bash
 cd backend

@@ -9,6 +9,13 @@ if (!url || !anonKey) {
   );
 }
 
+// Read before the client below removes it from the address. Links in emails return
+// here with their result after the "#".
+const link = new URLSearchParams(window.location.hash.slice(1));
+export const openedResetLink =
+  link.get('type') === 'recovery' && link.has('access_token');
+export const openedExpiredLink = link.has('error_code');
+
 export const supabase = createClient(url, anonKey, {
   auth: {
     persistSession: true,

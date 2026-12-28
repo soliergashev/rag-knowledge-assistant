@@ -15,7 +15,8 @@ export default function SignupPage() {
       action="Create account"
       busyText="Creating…"
       info={info}
-      onSubmit={async (email, password) => {
+      fields={['email', 'new-password']}
+      onSubmit={async ({ email, password }) => {
         const { error } = await signUp(email, password);
         setInfo(
           error ? null : 'Account created. Check your inbox to confirm your email.',
