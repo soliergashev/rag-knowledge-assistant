@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Download, Eye, MessageSquare, MoreHorizontal, RefreshCw, Trash2 } from 'lucide-react';
 import { useApp } from '../../hooks/useApp';
+import { useAuth } from '../../hooks/useAuth';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { api } from '../../lib/api';
 import { capitalize, errorText, formatBytes, formatDate } from '../../lib/format';
 import type { DocumentOut } from '../../types/api';
@@ -20,6 +22,13 @@ export function DocumentTable({
   emptyText: string;
 }) {
   const { library } = useApp();
+  const { user } = useAuth();
+  const { members } = useWorkspace();
+  const uploader = (d: DocumentOut) =>
+    d.user_id === user?.id
+      ? 'you'
+      : (members.find((m) => m.user_id === d.user_id)?.email ??
+        'a former member');
   const [previewing, setPreviewing] = useState<DocumentOut | null>(null);
   const [deleting, setDeleting] = useState<DocumentOut | null>(null);
 
@@ -70,7 +79,17 @@ export function DocumentTable({
                 {d.metadata?.category ? capitalize(d.metadata.category) : '–'}
               </td>
               <td className={CELL}>{d.chunk_count || '–'}</td>
-              <td className={CELL}>{formatDate(d.created_at)}</td>
+              <td className={CELL}>
+                {formatDate(d.created_at)}
+                {members.length > 1 && (
+                  <div
+                    className="mt-1 max-w-[180px] truncate text-[13px] text-muted"
+                    title={uploader(d)}
+                  >
+                    by {uploader(d)}
+                  </div>
+                )}
+              </td>
               <td className={CELL}>
                 <DocumentMenu
                   document={d}
@@ -118,6 +137,7 @@ function DocumentMenu({
   onDelete: () => void;
 }) {
   const { startChat, library, toast } = useApp();
+  const manage = useWorkspace().canManage(doc);
   return (
     <Popover
       label={`Actions for ${doc.filename}`}
@@ -134,7 +154,7 @@ function DocumentMenu({
             <MenuItem icon={<Eye size={16} />} onClick={run(onPreview)}>
               Preview
             </MenuItem>
-            {doc.needs_reprocessing && (
+            {manage && doc.needs_reprocessing && (
               <MenuItem
                 icon={<RefreshCw size={16} />}
                 onClick={run(() => {
@@ -164,9 +184,15 @@ function DocumentMenu({
             >
               Download original
             </MenuItem>
-            <MenuItem danger icon={<Trash2 size={16} />} onClick={run(onDelete)}>
-              Delete
-            </MenuItem>
+            {manage && (
+              <MenuItem
+                danger
+                icon={<Trash2 size={16} />}
+                onClick={run(onDelete)}
+              >
+                Delete
+              </MenuItem>
+            )}
           </>
         );
       }}

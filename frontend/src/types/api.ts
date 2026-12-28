@@ -58,8 +58,41 @@ export type DocumentStatus =
   | 'ready'
   | 'failed';
 
+export type Role = 'admin' | 'user';
+
+export interface Workspace {
+  id: string;
+  name: string;
+  /** The role of the signed-in user. */
+  role: Role;
+  members_can_upload: boolean;
+}
+
+export interface Member {
+  user_id: string;
+  email: string;
+  role: Role;
+  created_at: string;
+}
+
+export interface Invitation {
+  id: string;
+  email: string;
+  role: Role;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface InvitationPreview {
+  workspace_name: string;
+  email: string;
+  role: Role;
+}
+
 export interface DocumentOut {
   id: string;
+  /** Who uploaded it. Null when that account was deleted. */
+  user_id: string | null;
   filename: string;
   byte_size: number;
   status: DocumentStatus;

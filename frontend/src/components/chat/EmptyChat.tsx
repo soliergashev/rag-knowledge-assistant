@@ -1,11 +1,13 @@
 import { Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../hooks/useApp';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { Logo } from '../ui/Logo';
 
 /** Suggestions name the user's own documents, never sample ones. */
 export function EmptyChat({ onAsk }: { onAsk: (question: string) => void }) {
   const { library, selected } = useApp();
+  const { canUpload } = useWorkspace();
   const pool = selected.length > 0 ? selected : library.documents;
   const ready = pool.filter((d) => d.status === 'ready').slice(0, 3);
 
@@ -19,9 +21,11 @@ export function EmptyChat({ onAsk }: { onAsk: (question: string) => void }) {
         <p className="mb-5 mt-2 text-base text-prose">
           {library.documents.length > 0 || library.loading
             ? 'Choose documents below or search your whole library.'
-            : 'Upload a document to get answers with sources.'}
+            : canUpload
+              ? 'Upload a document to get answers with sources.'
+              : 'There are no documents yet. An admin can add them.'}
         </p>
-        {!library.loading && library.documents.length === 0 && (
+        {canUpload && !library.loading && library.documents.length === 0 && (
           <Link to="/documents" className="btn-primary">
             <Upload size={18} />
             Upload documents

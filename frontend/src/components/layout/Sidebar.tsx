@@ -1,9 +1,10 @@
-import { Folder, LogOut, Moon, PanelLeft, Plus, Search, Settings, Sun } from 'lucide-react';
+import { Folder, LogOut, Moon, PanelLeft, Plus, Search, Settings, Sun, Users } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useApp } from '../../hooks/useApp';
 import { useAuth } from '../../hooks/useAuth';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useTheme } from '../../hooks/useTheme';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { cn } from '../../lib/utils';
 import { Logo } from '../ui/Logo';
 import { MenuItem, Popover } from '../ui/Popover';
@@ -15,6 +16,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const { sidebar, startChat, library } = useApp();
+  const { isAdmin, members } = useWorkspace();
   const mobile = useMediaQuery('(max-width: 800px)');
   const { visible, hide } = sidebar;
   const afterNavigate = () => {
@@ -90,6 +92,21 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
               {library.documents.length}
             </span>
           </NavLink>
+          {isAdmin && (
+            <NavLink
+              to="/members"
+              onClick={afterNavigate}
+              className={({ isActive }) =>
+                cn(ITEM, isActive && 'bg-accent text-accent-ink hover:bg-accent')
+              }
+            >
+              <Users size={18} />
+              Members
+              <span className="ml-auto rounded-[5px] bg-chip px-1.5 py-0.5 text-xs text-muted">
+                {members.length}
+              </span>
+            </NavLink>
+          )}
           <nav
             aria-label="Chats"
             className="mt-4 min-h-0 flex-1 overflow-y-auto border-t border-line pb-4"
@@ -106,6 +123,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
 function Profile() {
   const { user, signOut } = useAuth();
   const { dark, toggle } = useTheme();
+  const { workspace, isAdmin } = useWorkspace();
   const email = user?.email ?? '';
   return (
     <div className="flex items-center gap-2.5 border-t border-line px-1.5 py-[17px]">
@@ -116,7 +134,15 @@ function Profile() {
         <div className="truncate" title={email}>
           {email}
         </div>
-        <div className="mt-0.5 text-[13px] text-muted">Personal workspace</div>
+        <div
+          className="mt-0.5 flex text-[13px] text-muted"
+          title={workspace.name}
+        >
+          <span className="truncate">{workspace.name}</span>
+          <span className="flex-none whitespace-pre">
+            {isAdmin ? ' · Admin' : ' · User'}
+          </span>
+        </div>
       </div>
       <div className="ml-auto">
         <Popover label="Settings" trigger={<Settings size={18} />}>

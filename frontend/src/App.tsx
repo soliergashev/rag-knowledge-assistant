@@ -1,12 +1,15 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { WorkspaceGate } from './components/WorkspaceGate';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import ChatPage from './pages/ChatPage';
 import DocumentsPage from './pages/DocumentsPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import InvitePage from './pages/InvitePage';
 import LoginPage from './pages/LoginPage';
+import MembersPage from './pages/MembersPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import SignupPage from './pages/SignupPage';
 
@@ -22,6 +25,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          <Route path="/invite" element={<InvitePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -29,12 +33,15 @@ export default function App() {
           <Route
             element={
               <ProtectedRoute>
-                <AppLayout />
+                <WorkspaceGate>
+                  <AppLayout />
+                </WorkspaceGate>
               </ProtectedRoute>
             }
           >
             <Route path="/chat/:threadId?" element={<ChatPage />} />
             <Route path="/documents" element={<DocumentsPage />} />
+            <Route path="/members" element={<MembersPage />} />
           </Route>
           <Route path="*" element={<Home />} />
         </Routes>

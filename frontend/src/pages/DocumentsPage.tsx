@@ -4,6 +4,7 @@ import { DocumentTable } from '../components/documents/DocumentTable';
 import { UploadDropzone } from '../components/documents/UploadDropzone';
 import { PageHeader } from '../components/layout/PageHeader';
 import { useApp } from '../hooks/useApp';
+import { useWorkspace } from '../hooks/useWorkspace';
 import { ACCEPTED } from '../lib/files';
 import { capitalize } from '../lib/format';
 import type { DocumentOut } from '../types/api';
@@ -21,6 +22,7 @@ const SORTS: Record<string, Order> = {
 export default function DocumentsPage() {
   const { library, uploadFiles } = useApp();
   const { documents, loading, error } = library;
+  const { canUpload } = useWorkspace();
   const [text, setText] = useState('');
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState('Newest first');
@@ -47,10 +49,16 @@ export default function DocumentsPage() {
             <h2 className="text-[28px] font-semibold tracking-tight">
               Document library
             </h2>
-            <button type="button" className="btn-primary ml-auto" onClick={browse}>
-              <Upload size={18} />
-              Upload files
-            </button>
+            {canUpload && (
+              <button
+                type="button"
+                className="btn-primary ml-auto"
+                onClick={browse}
+              >
+                <Upload size={18} />
+                Upload files
+              </button>
+            )}
             <input
               ref={files}
               type="file"
@@ -64,7 +72,13 @@ export default function DocumentsPage() {
               }}
             />
           </div>
-          <UploadDropzone onBrowse={browse} />
+          {canUpload ? (
+            <UploadDropzone onBrowse={browse} />
+          ) : (
+            <p className="mb-6 mt-1.5 text-muted">
+              Documents shared in your workspace. Only admins can add new ones.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2.5">
             <input
               type="search"
@@ -109,7 +123,9 @@ export default function DocumentsPage() {
               loading
                 ? 'Loading documents…'
                 : documents.length === 0
-                  ? 'No documents yet. Upload one to get started.'
+                  ? canUpload
+                    ? 'No documents yet. Upload one to get started.'
+                    : 'No documents yet. An admin can add them.'
                   : 'No documents match.'
             }
           />

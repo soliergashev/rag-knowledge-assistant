@@ -9,6 +9,8 @@ interface Props {
   text?: string;
   /** Without fields, the card is only a message. */
   fields?: Field[];
+  /** Fills in the email, which can then not be changed. */
+  email?: string;
   action?: string;
   busyText?: string;
   /** Resolves to an error message, or null on success. */
@@ -25,13 +27,14 @@ export function AuthCard({
   title,
   text,
   fields = [],
+  email: fixedEmail,
   action,
   busyText,
   onSubmit,
   info,
   footer,
 }: Props) {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(fixedEmail ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,8 +78,9 @@ export function AuthCard({
                 type={isEmail ? 'email' : 'password'}
                 autoComplete={field}
                 required
+                readOnly={isEmail && fixedEmail !== undefined}
                 minLength={isEmail ? undefined : 6}
-                className="input w-full"
+                className="input w-full read-only:bg-quote read-only:text-muted"
                 value={isEmail ? email : password}
                 onChange={(e) =>
                   (isEmail ? setEmail : setPassword)(e.target.value)

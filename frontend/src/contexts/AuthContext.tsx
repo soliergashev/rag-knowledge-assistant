@@ -43,7 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: error?.message ?? null };
       },
       signUp: async (email, password) => {
-        const { error } = await supabase.auth.signUp({ email, password });
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          // The confirmation email returns to the address the person is using.
+          options: { emailRedirectTo: window.location.origin },
+        });
         return { error: error?.message ?? null };
       },
       requestPasswordReset: async (email) => {

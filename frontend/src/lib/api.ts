@@ -3,10 +3,15 @@ import type {
   ChatModel,
   DocumentOut,
   DocumentText,
+  Invitation,
+  InvitationPreview,
+  Member,
   Message,
   Question,
   Rating,
+  Role,
   Thread,
+  Workspace,
 } from '../types/api';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
@@ -124,4 +129,33 @@ export const api = {
   },
   deleteDocument: (id: string) =>
     request<void>(`/api/documents/${id}`, { method: 'DELETE' }),
+
+  /** Null if the user needs an invitation. */
+  getWorkspace: () => request<Workspace | null>('/api/workspace'),
+  updateWorkspace: (changes: { name?: string; members_can_upload?: boolean }) =>
+    request<void>('/api/workspace', json('PATCH', changes)),
+  listMembers: () => request<Member[]>('/api/workspace/members'),
+  setRole: (userId: string, role: Role) =>
+    request<void>(`/api/workspace/members/${userId}`, json('PATCH', { role })),
+  removeMember: (userId: string) =>
+    request<void>(`/api/workspace/members/${userId}`, { method: 'DELETE' }),
+  listInvitations: () => request<Invitation[]>('/api/workspace/invitations'),
+  createInvitation: (email: string, role: Role) =>
+    request<{ id: string; token: string }>(
+      '/api/workspace/invitations',
+      json('POST', { email, role }),
+    ),
+  revokeInvitation: (id: string) =>
+    request<void>(`/api/workspace/invitations/${id}`, { method: 'DELETE' }),
+  /** Works before signing in. */
+  previewInvitation: async (token: string) => {
+    const r = await fetch(`${API_URL}/api/invitations/preview`, {
+      ...json('POST', { token }),
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (!r.ok) throw errorFrom(r.status, await r.text().catch(() => ''));
+    return (await r.json()) as InvitationPreview;
+  },
+  acceptInvitation: (token: string) =>
+    request<void>('/api/invitations/accept', json('POST', { token })),
 };

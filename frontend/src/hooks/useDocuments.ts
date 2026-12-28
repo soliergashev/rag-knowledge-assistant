@@ -3,7 +3,7 @@ import { api, isProcessing, type UploadResult } from '../lib/api';
 import { errorText } from '../lib/format';
 import { rejectReason } from '../lib/files';
 import { supabase } from '../lib/supabase';
-import { useAuth } from './useAuth';
+import { useWorkspace } from './useWorkspace';
 import type { DocumentOut } from '../types/api';
 
 export interface Upload {
@@ -14,14 +14,14 @@ export interface Upload {
 }
 
 export function useDocuments() {
-  const { user } = useAuth();
+  const { workspace } = useWorkspace();
+  const workspaceId = workspace.id;
   const [documents, setDocuments] = useState<DocumentOut[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploads, setUploads] = useState<Upload[]>([]);
 
   useEffect(() => {
-    if (!user) return;
     let cancelled = false;
 
     api
@@ -37,14 +37,14 @@ export function useDocuments() {
       });
 
     const channel = supabase
-      .channel(`documents-${user.id}`)
+      .channel(`documents-${workspaceId}`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'documents',
-          filter: `user_id=eq.${user.id}`,
+          filter: `workspace_id=eq.${workspaceId}`,
         },
         (payload) => {
           setDocuments((prev) => {
@@ -67,12 +67,17 @@ export function useDocuments() {
                   : d,
               );
             }
-            if (payload.eventType === 'DELETE') {
-              const row = payload.old as { id?: string };
-              return prev.filter((d) => d.id !== row.id);
-            }
             return prev;
           });
+        },
+      )
+      // A deletion only reports the id, so it never matches the filter above.
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'documents' },
+        (payload) => {
+          const { id } = payload.old as { id?: string };
+          setDocuments((prev) => prev.filter((d) => d.id !== id));
         },
       )
       .subscribe();
@@ -81,7 +86,7 @@ export function useDocuments() {
       cancelled = true;
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [workspaceId]);
 
   const updateUpload = useCallback((key: string, change: Partial<Upload>) => {
     setUploads((prev) =>

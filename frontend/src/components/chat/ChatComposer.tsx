@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Paperclip, Send, Square } from 'lucide-react';
 import { useApp } from '../../hooks/useApp';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { isProcessing } from '../../lib/api';
 import { ACCEPTED } from '../../lib/files';
 import { AnswerModeSelector } from './AnswerModeSelector';
@@ -18,6 +19,7 @@ interface Props {
 
 export function ChatComposer({ streaming, onSend, onStop }: Props) {
   const { selected, select, library, uploadFiles } = useApp();
+  const { canUpload } = useWorkspace();
   const [text, setText] = useState('');
   const area = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
@@ -69,15 +71,17 @@ export function ChatComposer({ streaming, onSend, onStop }: Props) {
           className="mb-2 block min-h-[38px] w-full resize-none bg-transparent p-1 text-base leading-[1.45] outline-none"
         />
         <div className="flex items-center gap-px md:gap-1.5">
-          <button
-            type="button"
-            className="icon-btn"
-            title="Upload documents"
-            aria-label="Upload documents"
-            onClick={() => files.current?.click()}
-          >
-            <Paperclip size={18} />
-          </button>
+          {canUpload && (
+            <button
+              type="button"
+              className="icon-btn"
+              title="Upload documents"
+              aria-label="Upload documents"
+              onClick={() => files.current?.click()}
+            >
+              <Paperclip size={18} />
+            </button>
+          )}
           <input
             ref={files}
             type="file"
