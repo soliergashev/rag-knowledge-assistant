@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     SUPABASE_JWT_SECRET: str | None = None
 
     LANGSMITH_API_KEY: str | None = None
-    LANGSMITH_PROJECT: str = "rag-masterclass-m2"
+    LANGSMITH_PROJECT: str = "rag-knowledge-assistant"
     LANGSMITH_TRACING: bool = True
 
     CORS_ORIGINS: list[str] = ["http://localhost:5173"]

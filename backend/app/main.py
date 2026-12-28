@@ -11,7 +11,7 @@ logging.basicConfig(level=logging.INFO)
 
 init_tracing()
 
-app = FastAPI(title="RAG Masterclass M1")
+app = FastAPI(title="RAG Knowledge Assistant")
 
 app.add_middleware(
     CORSMiddleware,

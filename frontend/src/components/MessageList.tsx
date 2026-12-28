@@ -17,7 +17,7 @@ export function MessageList({ messages, activeTool }: Props) {
   if (messages.length === 0) {
     return (
       <div className="flex h-full items-center justify-center text-slate-400">
-        Ask me anything about the seeded documents.
+        Ask me anything about your documents.
       </div>
     );
   }
