@@ -1,3 +1,5 @@
+import pytest
+
 from app.services.ingestion_service import chunk_text, chunk_with_hashes
 
 
@@ -40,3 +42,23 @@ def test_chunk_with_hashes_one_per_chunk_and_deterministic() -> None:
     # Determinism: same input → same hashes
     pairs2 = chunk_with_hashes(text, chunk_size=1000, overlap=200)
     assert [h for _, h in pairs] == [h for _, h in pairs2]
+
+
+def test_chunk_text_early_paragraph_break_does_not_flood_chunks() -> None:
+    # A short paragraph before a long one used to advance the cursor by one
+    # character at a time, producing hundreds of near-identical chunks.
+    text = "Short heading.\n\n" + "word " * 1000
+    chunks = chunk_text(text, chunk_size=1000, overlap=200)
+    assert len(chunks) <= 8
+    assert all(500 <= len(c) <= 1000 for c in chunks[:-1])
+
+
+def test_chunk_text_covers_all_text_with_exact_overlap() -> None:
+    text = "\n\n".join(f"Paragraph {i}. " + "abc " * (i * 13 % 90) for i in range(60)).strip()
+    chunks = chunk_text(text, chunk_size=1000, overlap=200)
+    assert chunks[0] + "".join(c[200:] for c in chunks[1:]) == text
+
+
+def test_chunk_text_rejects_overlap_that_cannot_advance() -> None:
+    with pytest.raises(ValueError):
+        chunk_text("a" * 50, chunk_size=10, overlap=5)

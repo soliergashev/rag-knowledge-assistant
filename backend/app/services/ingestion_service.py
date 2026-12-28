@@ -29,9 +29,13 @@ def chunk_text(text: str, *, chunk_size: int, overlap: int) -> list[str]:
     """Recursive character splitter.
 
     Greedily fills `chunk_size`, preferring to break at the highest-priority
-    separator that ends inside the window. Falls back to a hard slice when no
-    separator fits. Advances by `chunk_size - overlap` to maintain overlap.
+    separator in the second half of the window. Falls back to a hard slice when
+    no separator fits. Each chunk starts `overlap` characters before the end of
+    the previous one, so `overlap` must be less than half of `chunk_size`.
     """
+    if not 0 <= overlap < chunk_size / 2:
+        raise ValueError("overlap must be >= 0 and less than half of chunk_size")
+
     text = text.strip()
     if not text:
         return []
@@ -48,15 +52,18 @@ def chunk_text(text: str, *, chunk_size: int, overlap: int) -> list[str]:
             chunks.append(text[cursor:end])
             break
 
+        # A break near the start of the window would leave the next cursor almost
+        # where it is now, emitting a run of near-identical chunks.
+        earliest = cursor + chunk_size // 2
         cut = end
         for sep in _SEPARATORS:
-            idx = text.rfind(sep, cursor, end)
-            if idx > cursor:
+            idx = text.rfind(sep, earliest, end)
+            if idx != -1:
                 cut = idx + len(sep)
                 break
 
         chunks.append(text[cursor:cut])
-        cursor = max(cut - overlap, cursor + 1)
+        cursor = cut - overlap
 
     return chunks
 
