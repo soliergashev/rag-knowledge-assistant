@@ -1,95 +1,122 @@
 import { supabase } from './supabase';
-import type { DocumentOut, Message, Thread } from '../types/api';
+import type {
+  DocumentOut,
+  DocumentText,
+  Message,
+  Question,
+  Rating,
+  Thread,
+} from '../types/api';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
-async function authHeader(): Promise<HeadersInit> {
+async function authHeader(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error('not authenticated');
   return { Authorization: `Bearer ${token}` };
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(await authHeader()),
-    ...(init.headers ?? {}),
-  };
-  const r = await fetch(`${API_URL}${path}`, { ...init, headers });
-  if (!r.ok) {
-    const text = await r.text().catch(() => '');
-    throw new Error(`HTTP ${r.status}: ${text || r.statusText}`);
+/** The reason FastAPI gave, or the raw response when there is none. */
+function errorFrom(status: number, body: string): Error {
+  try {
+    const { detail } = JSON.parse(body) as { detail?: unknown };
+    if (typeof detail === 'string') return new Error(detail);
+  } catch {
+    // Not JSON: fall through.
   }
-  if (r.status === 204) return undefined as T;
-  return (await r.json()) as T;
+  return new Error(`HTTP ${status}${body ? `: ${body.slice(0, 200)}` : ''}`);
+}
+
+async function send(path: string, init: RequestInit = {}): Promise<Response> {
+  const r = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+  });
+  if (!r.ok) throw errorFrom(r.status, await r.text().catch(() => ''));
+  return r;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const r = await send(path, init);
+  return r.status === 204 ? (undefined as T) : ((await r.json()) as T);
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  body: JSON.stringify(body),
+});
+
+export type UploadResultKind = 'created' | 'updated' | 'deduped';
+export type UploadResult = { doc: DocumentOut; kind: UploadResultKind };
+
+/** Uses XMLHttpRequest because fetch cannot report upload progress. */
+async function uploadDocument(
+  file: File,
+  onProgress: (fraction: number) => void,
+): Promise<UploadResult> {
+  const headers = await authHeader();
+  const form = new FormData();
+  form.append('file', file);
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_URL}/api/documents`);
+    for (const [name, value] of Object.entries(headers))
+      xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.onerror = () => reject(new Error('Upload failed. Check your connection.'));
+    xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(errorFrom(xhr.status, xhr.responseText));
+        return;
+      }
+      const doc = JSON.parse(xhr.responseText) as DocumentOut;
+      // 201 is a new document. 200 is one that already existed: either its
+      // content changed and it is being processed again, or it is identical.
+      const existing = isProcessing(doc) ? 'updated' : 'deduped';
+      resolve({ doc, kind: xhr.status === 201 ? 'created' : existing });
+    };
+    xhr.send(form);
+  });
+}
+
+export function isProcessing(doc: DocumentOut): boolean {
+  return doc.status !== 'ready' && doc.status !== 'failed';
 }
 
 export const api = {
   listThreads: () => request<Thread[]>('/api/threads'),
-  createThread: (title?: string) =>
-    request<Thread>('/api/threads', {
-      method: 'POST',
-      body: JSON.stringify({ title: title ?? null }),
-    }),
+  createThread: () => request<Thread>('/api/threads', json('POST', {})),
+  updateThread: (id: string, changes: { title?: string; starred?: boolean }) =>
+    request<Thread>(`/api/threads/${id}`, json('PATCH', changes)),
   deleteThread: (id: string) =>
     request<void>(`/api/threads/${id}`, { method: 'DELETE' }),
+  searchThreads: (text: string) =>
+    request<Thread[]>(`/api/threads/search?q=${encodeURIComponent(text)}`),
+
   listMessages: (id: string) =>
     request<Message[]>(`/api/threads/${id}/messages`),
-  // Returns the raw Response for streaming consumption.
-  sendMessage: async (id: string, content: string): Promise<Response> => {
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(await authHeader()),
-    };
-    const r = await fetch(`${API_URL}/api/threads/${id}/messages`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ content }),
-    });
-    if (!r.ok) {
-      const text = await r.text().catch(() => '');
-      throw new Error(`HTTP ${r.status}: ${text || r.statusText}`);
-    }
-    return r;
-  },
+  /** Returns the raw response, to be read as a stream. */
+  sendMessage: (id: string, question: Question, signal: AbortSignal) =>
+    send(`/api/threads/${id}/messages`, { ...json('POST', question), signal }),
+  rateMessage: (threadId: string, messageId: string, value: Rating) =>
+    request<void>(
+      `/api/threads/${threadId}/messages/${messageId}/feedback`,
+      json('PUT', { value }),
+    ),
 
   listDocuments: () => request<DocumentOut[]>('/api/documents'),
-  uploadDocument: async (file: File): Promise<UploadResult> => {
-    const fd = new FormData();
-    fd.append('file', file);
-    // Don't set Content-Type — fetch must add the multipart boundary itself.
-    const r = await fetch(`${API_URL}/api/documents`, {
-      method: 'POST',
-      headers: await authHeader(),
-      body: fd,
-    });
-    if (!r.ok) {
-      const text = await r.text().catch(() => '');
-      throw new Error(`HTTP ${r.status}: ${text || r.statusText}`);
-    }
-    const doc = (await r.json()) as DocumentOut;
-    // Discriminate the three outcomes:
-    //   201 → created (fresh insert)
-    //   200 + status in flight → updated (incremental re-ingest scheduled)
-    //   200 + terminal status → deduped (existing row returned, no work scheduled)
-    let kind: UploadResultKind;
-    if (r.status === 201) {
-      kind = 'created';
-    } else if (
-      doc.status === 'pending' ||
-      doc.status === 'chunking' ||
-      doc.status === 'embedding'
-    ) {
-      kind = 'updated';
-    } else {
-      kind = 'deduped';
-    }
-    return { doc, kind };
+  uploadDocument,
+  previewDocument: (id: string) =>
+    request<DocumentText>(`/api/documents/${id}/preview`),
+  downloadDocument: async (id: string) => {
+    const { url } = await request<{ url: string }>(
+      `/api/documents/${id}/download`,
+    );
+    window.location.assign(url);
   },
   deleteDocument: (id: string) =>
     request<void>(`/api/documents/${id}`, { method: 'DELETE' }),
 };
-
-export type UploadResultKind = 'created' | 'updated' | 'deduped';
-export type UploadResult = { doc: DocumentOut; kind: UploadResultKind };

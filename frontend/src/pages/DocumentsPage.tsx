@@ -1,67 +1,120 @@
-import { useEffect, useRef, useState } from 'react';
-import { useDocuments } from '../hooks/useDocuments';
-import { DocumentDropzone } from '../components/DocumentDropzone';
-import { DocumentList } from '../components/DocumentList';
-import { TopNav } from '../components/TopNav';
+import { useRef, useState } from 'react';
+import { Folder, Upload } from 'lucide-react';
+import { DocumentTable } from '../components/documents/DocumentTable';
+import { UploadDropzone } from '../components/documents/UploadDropzone';
+import { PageHeader } from '../components/layout/PageHeader';
+import { useApp } from '../hooks/useApp';
+import { ACCEPTED } from '../lib/files';
+import { capitalize } from '../lib/format';
+import type { DocumentOut } from '../types/api';
 
-type Notice =
-  | { kind: 'deduped'; filename: string }
-  | { kind: 'updated'; filename: string };
+type Order = (a: DocumentOut, b: DocumentOut) => number;
+
+const byDate: Order = (a, b) => a.created_at.localeCompare(b.created_at);
+const SORTS: Record<string, Order> = {
+  'Newest first': (a, b) => byDate(b, a),
+  'Oldest first': byDate,
+  'Name A–Z': (a, b) => a.filename.localeCompare(b.filename),
+  'Largest first': (a, b) => b.byte_size - a.byte_size,
+};
 
 export default function DocumentsPage() {
-  const { documents, upload, remove, isUploading, error } = useDocuments();
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const noticeTimer = useRef<number | null>(null);
+  const { library, uploadFiles } = useApp();
+  const { documents, loading, error } = library;
+  const [text, setText] = useState('');
+  const [category, setCategory] = useState('');
+  const [sort, setSort] = useState('Newest first');
+  const files = useRef<HTMLInputElement>(null);
+  const browse = () => files.current?.click();
 
-  useEffect(() => {
-    return () => {
-      if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
-    };
-  }, []);
-
-  const flashNotice = (n: Notice) => {
-    setNotice(n);
-    if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
-    noticeTimer.current = window.setTimeout(() => setNotice(null), 3000);
-  };
-
-  const handleUpload = async (file: File) => {
-    const { doc, kind } = await upload(file);
-    if (kind === 'deduped') flashNotice({ kind, filename: doc.filename });
-    else if (kind === 'updated') flashNotice({ kind, filename: doc.filename });
-    return doc;
-  };
+  const categories = [
+    ...new Set(documents.flatMap((d) => d.metadata?.category || [])),
+  ].sort();
+  const shown = documents
+    .filter(
+      (d) =>
+        (!category || d.metadata?.category === category) &&
+        d.filename.toLowerCase().includes(text.trim().toLowerCase()),
+    )
+    .sort(SORTS[sort]);
 
   return (
-    <div className="flex h-full flex-col bg-slate-50">
-      <TopNav />
-      <div className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto p-6">
-        <h1 className="mb-4 text-xl font-semibold text-slate-900">Documents</h1>
-        <DocumentDropzone onUpload={handleUpload} isUploading={isUploading} />
-        {notice && (
-          <div className="mt-3 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-            {notice.kind === 'deduped' ? (
-              <>
-                ✓ Already in your library —{' '}
-                <span className="font-medium">{notice.filename}</span>
-              </>
-            ) : (
-              <>
-                ↻ Updating <span className="font-medium">{notice.filename}</span> —
-                only changed chunks will be re-embedded
-              </>
-            )}
+    <>
+      <PageHeader icon={<Folder size={18} />} title="Documents" />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto my-5 w-[92%] max-w-[1040px] md:my-10">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-[28px] font-semibold tracking-tight">
+              Document library
+            </h2>
+            <button type="button" className="btn-primary ml-auto" onClick={browse}>
+              <Upload size={18} />
+              Upload files
+            </button>
+            <input
+              ref={files}
+              type="file"
+              hidden
+              multiple
+              accept={ACCEPTED.join(',')}
+              onChange={(e) => {
+                const picked = [...(e.target.files ?? [])];
+                e.target.value = '';
+                void uploadFiles(picked);
+              }}
+            />
           </div>
-        )}
-        {error && (
-          <div className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
+          <UploadDropzone onBrowse={browse} />
+          <div className="flex flex-wrap gap-2.5">
+            <input
+              type="search"
+              className="input min-w-[180px] flex-1"
+              placeholder="Search documents"
+              aria-label="Search documents by name"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <select
+              className="input"
+              aria-label="Filter by category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="">All categories</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {capitalize(c)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="input"
+              aria-label="Sort documents"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              {Object.keys(SORTS).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
           </div>
-        )}
-        <div className="mt-6">
-          <DocumentList documents={documents} onDelete={remove} />
+          {error && (
+            <p role="alert" className="mt-4 rounded-[9px] bg-danger px-4 py-3 text-danger-ink">
+              {error}
+            </p>
+          )}
+          <DocumentTable
+            documents={shown}
+            emptyText={
+              loading
+                ? 'Loading documents…'
+                : documents.length === 0
+                  ? 'No documents yet. Upload one to get started.'
+                  : 'No documents match.'
+            }
+          />
         </div>
       </div>
-    </div>
+    </>
   );
 }

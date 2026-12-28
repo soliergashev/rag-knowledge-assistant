@@ -1,6 +1,7 @@
 export interface Thread {
   id: string;
   title: string;
+  starred: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -12,7 +13,15 @@ export interface Source {
   score: number;
   category?: string | null;
   number?: number | null;
+  excerpt?: string | null;
+  page_start?: number | null;
+  page_end?: number | null;
 }
+
+/** Where an answer came from. Decided by the backend, never from the text. */
+export type Origin = 'documents' | 'general' | 'not_found';
+export type AnswerMode = 'documents' | 'auto';
+export type Rating = 1 | -1 | null;
 
 export interface Message {
   id: string;
@@ -20,6 +29,15 @@ export interface Message {
   content: string;
   created_at?: string | null;
   sources?: Source[];
+  origin?: Origin | null;
+  feedback?: Rating;
+}
+
+export interface Question {
+  content: string;
+  mode: AnswerMode;
+  /** Null searches the whole library. */
+  document_ids: string[] | null;
 }
 
 export type DocumentStatus =
@@ -43,4 +61,9 @@ export interface DocumentOut {
   };
   created_at: string;
   updated_at: string;
+}
+
+export interface DocumentText {
+  text: string;
+  truncated: boolean;
 }

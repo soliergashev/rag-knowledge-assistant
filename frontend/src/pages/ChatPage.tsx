@@ -1,71 +1,91 @@
+import { useEffect } from 'react';
+import { MessageSquare, Star } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
-import { ChatInput } from '../components/ChatInput';
-import { MessageList } from '../components/MessageList';
-import { ThreadSidebar } from '../components/ThreadSidebar';
-import { useChat } from '../hooks/useChat';
-import { useThreads } from '../hooks/useThreads';
+import { ChatComposer } from '../components/chat/ChatComposer';
+import { EmptyChat } from '../components/chat/EmptyChat';
+import { MessageList } from '../components/chat/MessageList';
+import { PageHeader } from '../components/layout/PageHeader';
+import { ThreadMenu } from '../components/layout/ThreadMenu';
+import { useApp } from '../hooks/useApp';
+import { EMPTY_CHAT } from '../hooks/useChats';
+import { errorText } from '../lib/format';
 
 export default function ChatPage() {
   const { threadId } = useParams<{ threadId?: string }>();
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
-  const {
-    threads,
-    loading: threadsLoading,
-    create,
-    remove,
-    updateTitle,
-  } = useThreads();
+  const { threads, chats, mode, selected, toast } = useApp();
+  const { load } = chats;
+  const chat = (threadId && chats.chats[threadId]) || EMPTY_CHAT;
+  const thread = threads.threads.find((t) => t.id === threadId);
 
-  const activeId = threadId ?? null;
+  useEffect(() => {
+    if (threadId) void load(threadId);
+  }, [threadId, load]);
 
-  const { messages, send, isStreaming, activeTool, error } = useChat({
-    threadId: activeId,
-    onTitle: updateTitle,
-  });
-
-  const handleNew = async () => {
-    const t = await create();
-    navigate(`/chat/${t.id}`);
+  const ask = async (content: string): Promise<boolean> => {
+    // The chat is created with its first question, so none are left empty.
+    let id = threadId;
+    if (!id) {
+      try {
+        id = (await threads.create()).id;
+      } catch (e) {
+        toast(errorText(e));
+        return false;
+      }
+    }
+    const document_ids = selected.length ? selected.map((d) => d.id) : null;
+    void chats.send(id, { content, mode, document_ids });
+    if (!threadId) navigate(`/chat/${id}`);
+    return true;
   };
 
-  const handleDelete = async (id: string) => {
-    await remove(id);
-    if (id === activeId) navigate('/chat');
+  const star = () => {
+    if (!thread) return;
+    threads
+      .update(thread.id, { starred: !thread.starred })
+      .catch((e: unknown) => toast(errorText(e)));
   };
+
+  const empty = !threadId || (chat.loaded && chat.messages.length === 0 && !chat.error);
 
   return (
-    <div className="flex h-full">
-      <ThreadSidebar
-        threads={threads}
-        activeId={activeId}
-        loading={threadsLoading}
-        onSelect={(id) => navigate(`/chat/${id}`)}
-        onNew={handleNew}
-        onDelete={handleDelete}
-        onSignOut={signOut}
-        userEmail={user?.email}
-      />
-      <main className="flex flex-1 flex-col bg-slate-50">
-        {!activeId ? (
-          <div className="flex flex-1 items-center justify-center text-slate-500">
-            Select a chat or start a new one.
-          </div>
-        ) : (
+    <>
+      <PageHeader
+        icon={<MessageSquare size={18} />}
+        title={thread?.title ?? 'New chat'}
+      >
+        {thread && (
           <>
-            <div className="flex-1 overflow-hidden">
-              <MessageList messages={messages} activeTool={activeTool} />
-            </div>
-            {error && (
-              <div className="border-t border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
-                {error}
-              </div>
-            )}
-            <ChatInput onSend={send} disabled={isStreaming} />
+            <button
+              type="button"
+              className="icon-btn"
+              title={thread.starred ? 'Remove star' : 'Star conversation'}
+              aria-label="Star conversation"
+              aria-pressed={thread.starred}
+              onClick={star}
+            >
+              <Star
+                size={20}
+                className={
+                  thread.starred ? 'fill-[#ffcc55] text-[#cf8e19]' : undefined
+                }
+              />
+            </button>
+            <ThreadMenu thread={thread} />
           </>
         )}
-      </main>
-    </div>
+      </PageHeader>
+      {empty ? (
+        <EmptyChat onAsk={(question) => void ask(question)} />
+      ) : (
+        <MessageList key={threadId} threadId={threadId} chat={chat} />
+      )}
+      <ChatComposer
+        key={`composer-${threadId}`}
+        streaming={chat.streaming}
+        onSend={ask}
+        onStop={() => threadId && chats.stop(threadId)}
+      />
+    </>
   );
 }

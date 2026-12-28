@@ -1,12 +1,14 @@
-import type { Source } from '../types/api';
+import type { Origin, Source } from '../types/api';
 
 export type StreamEvent =
+  | { type: 'start'; message_id: string }
   | { type: 'delta'; content: string }
   | { type: 'tool_start'; tool: string }
   | { type: 'tool_end'; tool: string }
-  | { type: 'sources'; sources: Source[] }
+  | { type: 'origin'; origin: Origin }
+  | { type: 'sources'; sources: Source[]; origin: Origin | null }
   | { type: 'title'; title: string }
-  | { type: 'done'; response_id: string }
+  | { type: 'done' }
   | { type: 'error'; message: string };
 
 export async function* parseSSE(

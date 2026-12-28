@@ -1,10 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AppLayout } from './components/layout/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
+import { AuthProvider } from './contexts/AuthContext';
 import ChatPage from './pages/ChatPage';
 import DocumentsPage from './pages/DocumentsPage';
+import LoginPage from './pages/LoginPage';
+import SignupPage from './pages/SignupPage';
 
 export default function App() {
   return (
@@ -14,29 +15,15 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route
-            path="/chat"
             element={
               <ProtectedRoute>
-                <ChatPage />
+                <AppLayout />
               </ProtectedRoute>
             }
-          />
-          <Route
-            path="/chat/:threadId"
-            element={
-              <ProtectedRoute>
-                <ChatPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/documents"
-            element={
-              <ProtectedRoute>
-                <DocumentsPage />
-              </ProtectedRoute>
-            }
-          />
+          >
+            <Route path="/chat/:threadId?" element={<ChatPage />} />
+            <Route path="/documents" element={<DocumentsPage />} />
+          </Route>
           <Route path="*" element={<Navigate to="/chat" replace />} />
         </Routes>
       </AuthProvider>
