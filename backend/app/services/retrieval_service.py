@@ -5,6 +5,7 @@ from openai import OpenAI
 from supabase import Client
 
 from app.services.embedding_service import embed_batch
+from app.services.model_service import ModelConnection
 from app.services.rerank_service import rerank
 
 _MAX_CATEGORIES = 40
@@ -30,7 +31,7 @@ def search_documents(
     top_k: int,
     embedding_model: str,
     candidates: int,
-    rerank_model: str,
+    reranker: ModelConnection,
     category: str | None = None,
     document_ids: list[str] | None = None,
 ) -> dict:
@@ -58,9 +59,7 @@ def search_documents(
         rows = run(None)
         note = "No documents matched the filter, so all documents were searched."
 
-    best = rerank(
-        openai_client, query, [r["content"] for r in rows], top_k=top_k, model=rerank_model
-    )
+    best = rerank(reranker, query, [r["content"] for r in rows], top_k=top_k)
     rows = [rows[i] for i in best]
 
     results = [

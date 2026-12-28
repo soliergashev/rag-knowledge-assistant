@@ -7,6 +7,7 @@ interface Props {
   trigger: ReactNode;
   triggerClass?: string;
   width?: number;
+  onOpen?: () => void;
   /** Receives a function that closes the popover. */
   children: (close: () => void) => ReactNode;
 }
@@ -29,6 +30,7 @@ export function Popover({
   trigger,
   triggerClass = 'icon-btn',
   width = 200,
+  onOpen,
   children,
 }: Props) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -93,6 +95,7 @@ export function Popover({
         onClick={(e) => {
           e.stopPropagation();
           const button = e.currentTarget;
+          if (!anchor) onOpen?.();
           setAnchor(
             anchor ? null : { button, rect: button.getBoundingClientRect() },
           );

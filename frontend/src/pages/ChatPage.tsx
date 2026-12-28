@@ -13,7 +13,7 @@ import { errorText } from '../lib/format';
 export default function ChatPage() {
   const { threadId } = useParams<{ threadId?: string }>();
   const navigate = useNavigate();
-  const { threads, chats, mode, selected, toast } = useApp();
+  const { threads, chats, mode, model, selected, toast } = useApp();
   const { load } = chats;
   const chat = (threadId && chats.chats[threadId]) || EMPTY_CHAT;
   const thread = threads.threads.find((t) => t.id === threadId);
@@ -34,7 +34,7 @@ export default function ChatPage() {
       }
     }
     const document_ids = selected.length ? selected.map((d) => d.id) : null;
-    void chats.send(id, { content, mode, document_ids });
+    void chats.send(id, { content, mode, model: model?.id, document_ids });
     if (!threadId) navigate(`/chat/${id}`);
     return true;
   };

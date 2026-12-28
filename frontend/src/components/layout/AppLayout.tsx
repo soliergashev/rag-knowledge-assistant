@@ -4,6 +4,7 @@ import { AppContext, type AppState } from '../../hooks/useApp';
 import { useChats } from '../../hooks/useChats';
 import { useDocuments } from '../../hooks/useDocuments';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useModels } from '../../hooks/useModels';
 import { useThreads } from '../../hooks/useThreads';
 import { plural } from '../../lib/format';
 import type { AnswerMode } from '../../types/api';
@@ -26,6 +27,7 @@ export function AppLayout() {
   // Never remembered between visits: answers without sources are always a
   // deliberate choice.
   const [mode, setMode] = useState<AnswerMode>('documents');
+  const { models, model, choose, refresh } = useModels();
   const [selectedIds, select] = useState<string[]>([]);
   const selected = useMemo(
     () => library.documents.filter((d) => selectedIds.includes(d.id)),
@@ -78,6 +80,10 @@ export function AppLayout() {
     library,
     mode,
     setMode,
+    models,
+    model,
+    setModel: choose,
+    refreshModels: refresh,
     selected,
     select,
     startChat: (documentIds = []) => {

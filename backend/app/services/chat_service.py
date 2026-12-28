@@ -37,6 +37,7 @@ def stream_chat(
     max_tool_turns: int = 3,
     max_tokens: int = 4000,
     system_prompt: str = SYSTEM_PROMPT,
+    reasoning_effort: str | None = None,
 ) -> Iterator[dict]:
     """Stream a Chat Completions response, optionally driving a tool loop.
 
@@ -67,6 +68,8 @@ def stream_chat(
                 "stream": True,
                 "max_tokens": max_tokens,
             }
+            if reasoning_effort:
+                create_kwargs["reasoning_effort"] = reasoning_effort
             if tools:
                 create_kwargs["tools"] = tools
 

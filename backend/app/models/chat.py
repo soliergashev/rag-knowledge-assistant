@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 class SendMessageRequest(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
     mode: Literal["documents", "auto"] = "documents"
+    # An id from GET /api/models; None uses the default.
+    model: str | None = None
     # None searches the whole library.
     document_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=200)
 

@@ -33,9 +33,18 @@ export interface Message {
   feedback?: Rating;
 }
 
+export interface ChatModel {
+  id: string;
+  label: string;
+  local: boolean;
+  available: boolean;
+}
+
 export interface Question {
   content: string;
   mode: AnswerMode;
+  /** Undefined uses the server's default. */
+  model?: string;
   /** Null searches the whole library. */
   document_ids: string[] | null;
 }

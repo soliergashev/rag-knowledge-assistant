@@ -5,6 +5,7 @@ import { isProcessing } from '../../lib/api';
 import { ACCEPTED } from '../../lib/files';
 import { AnswerModeSelector } from './AnswerModeSelector';
 import { DocumentSelector } from './DocumentSelector';
+import { ModelSelector } from './ModelSelector';
 
 const MAX_HEIGHT = 200;
 
@@ -87,6 +88,7 @@ export function ChatComposer({ streaming, onSend, onStop }: Props) {
           />
           <DocumentSelector />
           <AnswerModeSelector />
+          <ModelSelector />
           {streaming ? (
             <button
               type="button"

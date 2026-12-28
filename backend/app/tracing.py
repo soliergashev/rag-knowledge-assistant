@@ -40,3 +40,9 @@ def get_openrouter_client() -> OpenAI:
     return _maybe_wrap(
         OpenAI(api_key=s.OPENROUTER_API_KEY, base_url=s.OPENROUTER_BASE_URL)
     )
+
+
+@lru_cache
+def get_local_client() -> OpenAI:
+    s = get_settings()
+    return _maybe_wrap(OpenAI(api_key=s.LOCAL_API_KEY, base_url=s.LOCAL_BASE_URL))

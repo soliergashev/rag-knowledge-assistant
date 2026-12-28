@@ -3,7 +3,7 @@ from collections.abc import Generator
 from uuid import UUID, uuid4
 
 from anyio import CancelScope
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from openai import OpenAI
@@ -13,6 +13,7 @@ from supabase import Client
 from app.config import get_settings
 from app.deps import (
     get_current_user,
+    get_local_dep,
     get_openai_dep,
     get_openrouter_dep,
     get_user_supabase_dep,
@@ -22,6 +23,7 @@ from app.services import retrieval_service, thread_service
 from app.services.answer_service import Answer, stream_answer
 from app.services.citation_service import Citations
 from app.services.history_service import build_history
+from app.services.model_service import ModelConnection, find_model
 
 router = APIRouter(prefix="/api/threads", tags=["chat"])
 
@@ -121,11 +123,22 @@ def send_message(
     body: SendMessageRequest,
     user: CurrentUser = Depends(get_current_user),
     user_sb: Client = Depends(get_user_supabase_dep),
-    chat_client: OpenAI = Depends(get_openrouter_dep),
-    embeddings_client: OpenAI = Depends(get_openai_dep),
+    openrouter_client: OpenAI = Depends(get_openrouter_dep),
+    local_client: OpenAI = Depends(get_local_dep),
+    openai_client: OpenAI = Depends(get_openai_dep),
 ) -> StreamingResponse:
     thread = thread_service.get_thread(user_sb, thread_id)
     settings = get_settings()
+    chosen = find_model(body.model)
+    if chosen is None:
+        raise HTTPException(422, "This model is not available. Choose another one.")
+    chat_model = ModelConnection(
+        local_client if chosen.local else openrouter_client, chosen.id, chosen.local
+    )
+    # With a local model, the passages are not sent to a cloud model for ranking.
+    reranker = (
+        chat_model if chosen.local else ModelConnection(openai_client, settings.RERANK_MODEL)
+    )
     citations = Citations()
     history = _load_history(user_sb, thread_id, citations)
     document_ids = [str(d) for d in body.document_ids] if body.document_ids else None
@@ -141,12 +154,12 @@ def send_message(
     def search(args: dict) -> dict:
         output = retrieval_service.search_documents(
             user_sb=user_sb,
-            openai_client=embeddings_client,
+            openai_client=openai_client,
             query=args.get("query", ""),
             top_k=settings.RETRIEVAL_TOP_K,
             embedding_model=settings.EMBEDDING_MODEL,
             candidates=settings.RERANK_CANDIDATES,
-            rerank_model=settings.RERANK_MODEL,
+            reranker=reranker,
             category=args.get("category"),
             document_ids=document_ids,
         )
@@ -192,7 +205,7 @@ def send_message(
 
             failed = False
             for event in stream_answer(
-                chat_client,
+                chat_model.client,
                 answer=answer,
                 mode=body.mode,
                 citations=citations,
@@ -200,9 +213,10 @@ def send_message(
                 search_tool=build_search_tool(categories),
                 history=history,
                 user_input=body.content,
-                model=settings.CHAT_MODEL,
+                model=chat_model.model,
                 max_tool_turns=settings.MAX_TOOL_TURNS,
                 max_tokens=settings.CHAT_MAX_TOKENS,
+                reasoning_effort=chat_model.reasoning_effort,
             ):
                 failed = failed or event["type"] == "error"
                 yield _sse_event(event)

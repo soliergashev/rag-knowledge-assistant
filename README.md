@@ -23,7 +23,7 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 | Frontend | React, TypeScript, Tailwind, Vite |
 | Backend | Python, FastAPI |
 | Database | Supabase (Postgres + pgvector + Auth + Storage) |
-| AI Models | OpenAI (embeddings, document labels), OpenRouter (chat) |
+| AI Models | OpenAI (embeddings, document labels), OpenRouter (cloud chat), Ollama (optional [local chat models](backend/local_models)) |
 | Observability | LangSmith |
 
 ## How It Works

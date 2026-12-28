@@ -1,8 +1,9 @@
 import logging
 
 from langsmith import traceable
-from openai import OpenAI
 from pydantic import BaseModel
+
+from app.services.model_service import ModelConnection
 
 logger = logging.getLogger(__name__)
 
@@ -12,6 +13,7 @@ _SYSTEM_PROMPT = (
     "passages, best first."
 )
 _TIMEOUT_SECONDS = 8
+_LOCAL_TIMEOUT_SECONDS = 60  # A local model may have to be loaded first.
 
 
 class Ranking(BaseModel):
@@ -20,7 +22,7 @@ class Ranking(BaseModel):
 
 @traceable(run_type="chain", name="rerank")
 def rerank(
-    openai_client: OpenAI, query: str, passages: list[str], *, top_k: int, model: str
+    reranker: ModelConnection, query: str, passages: list[str], *, top_k: int
 ) -> list[int]:
     """Indexes of the `top_k` passages that best answer `query`, best first.
 
@@ -32,11 +34,14 @@ def rerank(
         return order
 
     listing = "\n\n".join(f"[{i}] {text}" for i, text in enumerate(passages))
+    timeout = _LOCAL_TIMEOUT_SECONDS if reranker.local else _TIMEOUT_SECONDS
+    effort = reranker.reasoning_effort
     try:
-        completion = openai_client.with_options(
-            timeout=_TIMEOUT_SECONDS, max_retries=0
+        completion = reranker.client.with_options(
+            timeout=timeout, max_retries=0
         ).chat.completions.parse(
-            model=model,
+            model=reranker.model,
+            **({"reasoning_effort": effort} if effort else {}),
             temperature=0,
             max_tokens=100,
             response_format=Ranking,

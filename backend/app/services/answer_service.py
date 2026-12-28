@@ -60,6 +60,7 @@ def stream_answer(
     model: str,
     max_tool_turns: int,
     max_tokens: int,
+    reasoning_effort: str | None = None,
 ) -> Iterator[dict]:
     """Yield stream events and keep `answer` up to date.
 
@@ -93,6 +94,7 @@ def stream_answer(
         tool_dispatch={"search_documents": tracked_search},
         max_tool_turns=max_tool_turns,
         max_tokens=max_tokens,
+        reasoning_effort=reasoning_effort,
         system_prompt=SYSTEM_PROMPT + (FALLBACK_NOTE if has_general_answer(history) else ""),
     ):
         if event["type"] == "delta":
@@ -131,6 +133,7 @@ def stream_answer(
         user_input=user_input,
         model=model,
         max_tokens=max_tokens,
+        reasoning_effort=reasoning_effort,
         system_prompt=GENERAL_PROMPT,
     ):
         if event["type"] == "delta":

@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type {
+  ChatModel,
   DocumentOut,
   DocumentText,
   Message,
@@ -87,6 +88,8 @@ export function isProcessing(doc: DocumentOut): boolean {
 }
 
 export const api = {
+  listModels: () => request<ChatModel[]>('/api/models'),
+
   listThreads: () => request<Thread[]>('/api/threads'),
   createThread: () => request<Thread>('/api/threads', json('POST', {})),
   updateThread: (id: string, changes: { title?: string; starred?: boolean }) =>

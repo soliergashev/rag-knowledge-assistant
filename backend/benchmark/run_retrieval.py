@@ -166,6 +166,7 @@ def hybrid_ranker(chunks: list[Chunk], k: int = 60) -> Ranker:
 def rerank_ranker(chunks: list[Chunk]) -> Ranker:
     """The app's pipeline: vector candidates, reranked by a model."""
     from app.config import get_settings
+    from app.services.model_service import ModelConnection
     from app.services.rerank_service import rerank
     from app.tracing import get_openai_client
 
@@ -175,11 +176,10 @@ def rerank_ranker(chunks: list[Chunk]) -> Ranker:
     def rank(query: str) -> list[int]:
         found = candidates(query)
         best = rerank(
-            get_openai_client(),
+            ModelConnection(get_openai_client(), settings.RERANK_MODEL),
             query,
             [chunks[i][1] for i in found],
             top_k=settings.RETRIEVAL_TOP_K,
-            model=settings.RERANK_MODEL,
         )
         top = [found[j] for j in best]
         return (top + [i for i in found if i not in top])[:DEPTH]

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { AnswerMode, DocumentOut } from '../types/api';
+import type { AnswerMode, ChatModel, DocumentOut } from '../types/api';
 import type { useChats } from './useChats';
 import type { useDocuments } from './useDocuments';
 import type { useThreads } from './useThreads';
@@ -12,6 +12,11 @@ export interface AppState {
 
   mode: AnswerMode;
   setMode: (mode: AnswerMode) => void;
+  models: ChatModel[];
+  /** Undefined until the list has loaded. */
+  model: ChatModel | undefined;
+  setModel: (id: string) => void;
+  refreshModels: () => void;
   /** Documents the next question is limited to; empty means all. */
   selected: DocumentOut[];
   select: (documentIds: string[]) => void;

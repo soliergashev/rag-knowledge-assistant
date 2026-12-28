@@ -168,8 +168,9 @@ def _send_events(monkeypatch, parts: list[str]):
         body=SendMessageRequest(content="hi", document_ids=[document_id]),
         user=CurrentUser(id="u1"),
         user_sb=db,
-        chat_client=None,
-        embeddings_client=None,
+        openrouter_client=None,
+        local_client=None,
+        openai_client=None,
     )
     return body, db, searched, str(document_id)
 

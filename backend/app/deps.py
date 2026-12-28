@@ -6,7 +6,7 @@ from supabase import Client
 from app.auth.jwt_verifier import verify_supabase_jwt
 from app.db.supabase_client import get_user_supabase
 from app.models.chat import CurrentUser
-from app.tracing import get_openai_client, get_openrouter_client
+from app.tracing import get_local_client, get_openai_client, get_openrouter_client
 
 bearer_scheme = HTTPBearer(auto_error=True)
 
@@ -50,3 +50,7 @@ def get_openai_dep() -> OpenAI:
 
 def get_openrouter_dep() -> OpenAI:
     return get_openrouter_client()
+
+
+def get_local_dep() -> OpenAI:
+    return get_local_client()
