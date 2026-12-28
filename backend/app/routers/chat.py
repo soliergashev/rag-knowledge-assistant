@@ -89,6 +89,7 @@ def send_message(
 
     def event_stream() -> Iterator[bytes]:
         assistant_text = ""
+        sources: list[dict] = []
         for event in stream_chat(
             chat_client,
             history=history,
@@ -101,6 +102,8 @@ def send_message(
             if event["type"] == "final":
                 assistant_text = event["assistant_text"]
                 continue
+            if event["type"] == "tool_end":
+                sources.extend(event["sources"])
             yield _sse_event(event)
 
         if assistant_text:
@@ -109,6 +112,7 @@ def send_message(
                     "thread_id": str(thread_id),
                     "role": "assistant",
                     "content": assistant_text,
+                    "sources": sources,
                 }
             ).execute()
 

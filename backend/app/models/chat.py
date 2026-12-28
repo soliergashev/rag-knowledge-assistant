@@ -8,11 +8,19 @@ class SendMessageRequest(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
 
 
+class Source(BaseModel):
+    document_id: str
+    document_name: str
+    chunk_index: int
+    score: float
+
+
 class MessageOut(BaseModel):
     id: str
     role: Literal["user", "assistant"]
     content: str
     created_at: datetime | None = None
+    sources: list[Source] = Field(default_factory=list)
 
 
 class CurrentUser(BaseModel):

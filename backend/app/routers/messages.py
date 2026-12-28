@@ -22,7 +22,7 @@ def list_messages(
 
     res = (
         user_sb.table("messages")
-        .select("id, role, content, created_at")
+        .select("id, role, content, created_at, sources")
         .eq("thread_id", str(thread_id))
         .order("created_at")
         .limit(limit)
@@ -34,6 +34,7 @@ def list_messages(
             role=r["role"],
             content=r["content"],
             created_at=r["created_at"],
+            sources=r.get("sources") or [],
         )
         for r in (res.data or [])
     ]
