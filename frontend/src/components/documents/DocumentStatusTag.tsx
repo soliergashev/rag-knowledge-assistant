@@ -13,6 +13,15 @@ const LABELS: Record<DocumentStatus, string> = {
 export function DocumentStatusTag({ document }: { document: DocumentOut }) {
   const { status, error } = document;
   const busy = status !== 'ready' && status !== 'failed';
+  if (document.needs_reprocessing)
+    return (
+      <span
+        className="tag bg-accent text-accent-ink"
+        title="The search model has changed. Reprocess this document to search it again."
+      >
+        Needs reprocessing
+      </span>
+    );
   return (
     <span
       title={error ?? undefined}

@@ -1,7 +1,8 @@
-"""Re-chunk and re-embed stored documents after a change to the chunker.
+"""Re-chunk and re-embed stored documents after a change to the chunker or to the
+embedding model.
 
 Previews by default; pass --apply to write. Idempotent: documents whose stored
-chunks already match the current chunker are skipped. Original files and
+chunks already match the current chunker and model are skipped. Original files and
 document ids are untouched.
 
     python -m scripts.rebuild_chunks
@@ -14,10 +15,9 @@ import sys
 
 from app.config import get_settings
 from app.db.supabase_client import get_service_supabase
-from app.services.embedding_service import embed_batch
+from app.services.embedding_service import embed_passages, get_embedder
 from app.services.ingestion_service import chunk_pages, chunk_with_hashes
 from app.services.parsing_service import extract_with_pages
-from app.tracing import get_openai_client
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -33,9 +33,10 @@ def main() -> int:
 
     settings = get_settings()
     sb = get_service_supabase()
+    embedder = get_embedder()
     documents = (
         sb.table("documents")
-        .select("id, user_id, filename, storage_path")
+        .select("id, user_id, filename, storage_path, embedding_model")
         .eq("status", "ready")
         .order("created_at")
         .execute()
@@ -65,7 +66,9 @@ def main() -> int:
                 .limit(len(chunks) + 1)
                 .execute()
             )
-            if [r["content_hash"] for r in stored.data] == [h for _, h in chunks]:
+            same_model = doc["embedding_model"] == embedder.model
+            same_chunks = [r["content_hash"] for r in stored.data] == [h for _, h in chunks]
+            if same_model and same_chunks:
                 logger.info("ok       %s (%d chunks)", doc["filename"], len(chunks))
                 continue
 
@@ -77,12 +80,7 @@ def main() -> int:
             pages = chunk_pages(
                 contents, overlap=settings.CHUNK_OVERLAP, page_starts=page_starts
             )
-            client = get_openai_client()
-            embeddings = [
-                e
-                for i in range(0, len(contents), _BATCH)
-                for e in embed_batch(client, contents[i : i + _BATCH], settings.EMBEDDING_MODEL)
-            ]
+            embeddings = embed_passages(embedder, contents)
             rows = [
                 {
                     "document_id": doc["id"],
@@ -102,7 +100,9 @@ def main() -> int:
             sb.table("document_chunks").delete().eq("document_id", doc["id"]).execute()
             for i in range(0, len(rows), _BATCH):
                 sb.table("document_chunks").insert(rows[i : i + _BATCH]).execute()
-            sb.table("documents").update({"chunk_count": len(rows)}).eq("id", doc["id"]).execute()
+            sb.table("documents").update(
+                {"chunk_count": len(rows), "embedding_model": embedder.model}
+            ).eq("id", doc["id"]).execute()
         except Exception:
             logger.exception("FAILED   %s", doc["filename"])
             failed += 1

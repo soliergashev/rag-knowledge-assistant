@@ -2,9 +2,10 @@ from types import SimpleNamespace
 
 from app.models.metadata import DocumentMetadata
 from app.routers.chat import build_search_tool
-from app.services.model_service import ModelConnection
 from app.services import retrieval_service
+from app.services.embedding_service import Embedder
 from app.services.metadata_service import metadata_or_empty
+from app.services.model_service import ModelConnection
 
 
 def _openai(parsed=None, error: Exception | None = None):
@@ -14,7 +15,8 @@ def _openai(parsed=None, error: Exception | None = None):
         message = SimpleNamespace(parsed=parsed)
         return SimpleNamespace(choices=[SimpleNamespace(message=message)])
 
-    return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)))
+    return ModelConnection(client, "m")
 
 
 def test_labels_are_normalized() -> None:
@@ -28,9 +30,9 @@ def test_labels_are_normalized() -> None:
 
 def test_extraction_success_and_failures() -> None:
     good = DocumentMetadata(summary="s", category="policy", tags=["sms"])
-    assert metadata_or_empty(_openai(good), "text", model="m") == good.model_dump()
-    assert metadata_or_empty(_openai(None), "text", model="m") == {}
-    assert metadata_or_empty(_openai(error=RuntimeError("down")), "text", model="m") == {}
+    assert metadata_or_empty(_openai(good), "text") == good.model_dump()
+    assert metadata_or_empty(_openai(None), "text") == {}
+    assert metadata_or_empty(_openai(error=RuntimeError("down")), "text") == {}
 
 
 def test_search_tool_offers_only_existing_values() -> None:
@@ -63,9 +65,9 @@ class _Rpc:
 
 
 def _search(monkeypatch, sb: _Rpc, **filters) -> dict:
-    monkeypatch.setattr(retrieval_service, "embed_batch", lambda *_: [[0.0]])
+    monkeypatch.setattr(retrieval_service, "embed_query", lambda *_: [0.0])
     return retrieval_service.search_documents(
-        user_sb=sb, openai_client=None, query="q", top_k=5, embedding_model="m",
+        user_sb=sb, embedder=Embedder(None, "m", 1), query="q", top_k=5,
         candidates=20, reranker=ModelConnection(None, "m"), **filters
     )
 

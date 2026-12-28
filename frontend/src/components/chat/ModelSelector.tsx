@@ -6,7 +6,7 @@ import { Popover } from '../ui/Popover';
 function describe({ local, available }: ChatModel): string {
   if (!local) return 'Cloud model';
   return available
-    ? 'Runs on your own server. Usually slower.'
+    ? 'Runs on your own server. Experimental: makes more mistakes.'
     : 'Not installed, or the local model server is not running.';
 }
 

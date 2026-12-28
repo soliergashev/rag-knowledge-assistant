@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Eye, MessageSquare, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Download, Eye, MessageSquare, MoreHorizontal, RefreshCw, Trash2 } from 'lucide-react';
 import { useApp } from '../../hooks/useApp';
 import { api } from '../../lib/api';
 import { capitalize, errorText, formatBytes, formatDate } from '../../lib/format';
@@ -117,7 +117,7 @@ function DocumentMenu({
   onPreview: () => void;
   onDelete: () => void;
 }) {
-  const { startChat, toast } = useApp();
+  const { startChat, library, toast } = useApp();
   return (
     <Popover
       label={`Actions for ${doc.filename}`}
@@ -134,7 +134,19 @@ function DocumentMenu({
             <MenuItem icon={<Eye size={16} />} onClick={run(onPreview)}>
               Preview
             </MenuItem>
-            {doc.status === 'ready' && (
+            {doc.needs_reprocessing && (
+              <MenuItem
+                icon={<RefreshCw size={16} />}
+                onClick={run(() => {
+                  library
+                    .reprocess(doc.id)
+                    .catch((e: unknown) => toast(errorText(e)));
+                })}
+              >
+                Reprocess
+              </MenuItem>
+            )}
+            {doc.status === 'ready' && !doc.needs_reprocessing && (
               <MenuItem
                 icon={<MessageSquare size={16} />}
                 onClick={run(() => startChat([doc.id]))}

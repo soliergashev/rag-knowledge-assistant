@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, type UploadResult } from '../lib/api';
+import { api, isProcessing, type UploadResult } from '../lib/api';
 import { errorText } from '../lib/format';
 import { rejectReason } from '../lib/files';
 import { supabase } from '../lib/supabase';
@@ -56,7 +56,15 @@ export function useDocuments() {
             if (payload.eventType === 'UPDATE') {
               const row = payload.new as DocumentOut;
               return prev.map((d) =>
-                d.id === row.id ? { ...d, ...row } : d,
+                d.id === row.id
+                  ? {
+                      ...d,
+                      ...row,
+                      // Processing always uses the current search model.
+                      needs_reprocessing:
+                        d.needs_reprocessing && row.status === 'ready',
+                    }
+                  : d,
               );
             }
             if (payload.eventType === 'DELETE') {
@@ -121,6 +129,17 @@ export function useDocuments() {
     [dismissUpload, updateUpload],
   );
 
+  const reprocess = useCallback(async (id: string) => {
+    await api.reprocessDocument(id);
+    setDocuments((prev) =>
+      prev.map((d) =>
+        d.id === id && !isProcessing(d)
+          ? { ...d, status: 'pending', error: null, needs_reprocessing: false }
+          : d,
+      ),
+    );
+  }, []);
+
   const remove = useCallback(async (id: string) => {
     await api.deleteDocument(id);
     setDocuments((prev) => prev.filter((d) => d.id !== id));
@@ -133,6 +152,7 @@ export function useDocuments() {
     uploads,
     upload,
     dismissUpload,
+    reprocess,
     remove,
   };
 }

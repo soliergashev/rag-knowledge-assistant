@@ -6,11 +6,10 @@ from supabase import Client
 
 from app.config import get_settings
 from app.db.supabase_client import get_user_supabase
-from app.services.embedding_service import embed_batch
+from app.services.embedding_service import embed_passages, get_embedder
 from app.services.hashing_service import compute_content_hash
-from app.services.metadata_service import metadata_or_empty
+from app.services.metadata_service import get_labeler, metadata_or_empty
 from app.services.parsing_service import extract_with_pages, page_range
-from app.tracing import get_openai_client
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +103,6 @@ def process_document(
     """
     settings = get_settings()
     user_sb = get_user_supabase(user_jwt)
-    openai_client = get_openai_client()
     doc_id_str = str(document_id)
 
     try:
@@ -131,14 +129,15 @@ def process_document(
         if not chunks:
             raise ValueError("document produced zero chunks")
 
-        metadata = metadata_or_empty(openai_client, text, model=settings.METADATA_MODEL)
+        metadata = metadata_or_empty(get_labeler(), text)
         user_sb.table("documents").update(
             {"status": "embedding", "metadata": metadata}
         ).eq("id", doc_id_str).execute()
 
         contents = [c for c, _ in chunks]
         pages = chunk_pages(contents, overlap=settings.CHUNK_OVERLAP, page_starts=page_starts)
-        embeddings = embed_batch(openai_client, contents, settings.EMBEDDING_MODEL)
+        embedder = get_embedder()
+        embeddings = embed_passages(embedder, contents)
 
         rows = [
             {
@@ -154,6 +153,9 @@ def process_document(
                 zip(chunks, embeddings, pages, strict=True)
             )
         ]
+        user_sb.table("documents").update({"embedding_model": embedder.model}).eq(
+            "id", doc_id_str
+        ).execute()
         _insert_chunks(user_sb, rows)
 
         user_sb.table("documents").update(
@@ -176,7 +178,7 @@ def process_document_incremental(
 ) -> dict:
     """Re-ingest a document by diffing chunks against the existing set.
 
-    Reuses embeddings keyed by chunk content hash. Only chunks whose hash
+    Reuses embeddings keyed by chunk content hash, if the same model made them. Only chunks whose hash
     isn't in the existing set get re-embedded. Returns
     `{"unchanged": N, "new": M, "removed": K}` for tracing.
 
@@ -187,7 +189,6 @@ def process_document_incremental(
     """
     settings = get_settings()
     user_sb = get_user_supabase(user_jwt)
-    openai_client = get_openai_client()
     doc_id_str = str(document_id)
 
     try:
@@ -199,9 +200,20 @@ def process_document_incremental(
             .data
         ) or []
         old_count = len(existing)
+        doc = (
+            user_sb.table("documents")
+            .select("storage_path, embedding_model")
+            .eq("id", doc_id_str)
+            .single()
+            .execute()
+            .data
+        )
+        # Vectors from another model cannot be mixed with new ones.
+        embedder = get_embedder()
+        reusable = existing if doc["embedding_model"] == embedder.model else []
         hash_to_embedding: dict[str, list[float]] = {
             r["content_hash"]: r["embedding"]
-            for r in existing
+            for r in reusable
             if r.get("content_hash")
         }
 
@@ -209,14 +221,6 @@ def process_document_incremental(
             "id", doc_id_str
         ).execute()
 
-        doc = (
-            user_sb.table("documents")
-            .select("storage_path")
-            .eq("id", doc_id_str)
-            .single()
-            .execute()
-            .data
-        )
         blob = user_sb.storage.from_(settings.STORAGE_BUCKET).download(
             doc["storage_path"]
         )
@@ -228,7 +232,7 @@ def process_document_incremental(
         if not new_chunks:
             raise ValueError("document produced zero chunks")
 
-        metadata = metadata_or_empty(openai_client, text, model=settings.METADATA_MODEL)
+        metadata = metadata_or_empty(get_labeler(), text)
         user_sb.table("documents").update(
             {"status": "embedding", "metadata": metadata}
         ).eq("id", doc_id_str).execute()
@@ -241,9 +245,7 @@ def process_document_incremental(
         to_embed_texts = [new_chunks[i][0] for i in to_embed_indices]
 
         new_embeddings: list[list[float]] = (
-            embed_batch(openai_client, to_embed_texts, settings.EMBEDDING_MODEL)
-            if to_embed_texts
-            else []
+            embed_passages(embedder, to_embed_texts) if to_embed_texts else []
         )
 
         pages = chunk_pages(
@@ -273,6 +275,9 @@ def process_document_incremental(
         # accept the small inconsistency window between delete and insert).
         user_sb.table("document_chunks").delete().eq(
             "document_id", doc_id_str
+        ).execute()
+        user_sb.table("documents").update({"embedding_model": embedder.model}).eq(
+            "id", doc_id_str
         ).execute()
         _insert_chunks(user_sb, rows)
 

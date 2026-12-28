@@ -63,17 +63,17 @@ def test_only_installed_local_models_are_available(client, installed, available)
 
 
 def test_default_model_is_offered_even_if_not_listed(monkeypatch) -> None:
-    settings = SimpleNamespace(CHAT_MODEL="vendor/new", CHAT_MODELS=[])
+    settings = SimpleNamespace(CHAT_MODEL="vendor/new", CHAT_MODELS=[], LOCAL_ONLY=False)
     monkeypatch.setattr(model_service, "get_settings", lambda: settings)
     assert [m.label for m in model_service.list_models()] == ["new"]
 
 
 @pytest.mark.parametrize(
-    ("model", "chat_client", "rerank_client"),
-    [(None, "openrouter", "openai"), ("rag-gemma4", "local", "local")],
+    ("model", "chat_client", "rerank_client", "top_k"),
+    [(None, "openrouter", "openai", 5), ("rag-gemma4", "local", None, 10)],
 )
 def test_question_goes_to_the_chosen_model(
-    client, monkeypatch, model, chat_client, rerank_client
+    client, monkeypatch, model, chat_client, rerank_client, top_k
 ) -> None:
     used: dict = {}
     thread = SimpleNamespace(title="Existing")
@@ -87,7 +87,8 @@ def test_question_goes_to_the_chosen_model(
     monkeypatch.setattr(chat.retrieval_service, "list_categories", lambda _: [])
 
     def search(**kwargs):
-        used["reranker"] = kwargs["reranker"].client
+        reranker = kwargs["reranker"]
+        used.update(reranker=reranker and reranker.client, top_k=kwargs["top_k"])
         return {"results": []}
 
     def answer(client, *, answer, search, model, **_):
@@ -101,7 +102,12 @@ def test_question_goes_to_the_chosen_model(
     body = {"content": "hi", "model": model}
     assert client.post(f"/api/threads/{uuid4()}/messages", json=body).status_code == 200
     expected = model or get_settings().CHAT_MODEL
-    assert used == {"chat": chat_client, "model": expected, "reranker": rerank_client}
+    assert used == {
+        "chat": chat_client,
+        "model": expected,
+        "reranker": rerank_client,
+        "top_k": top_k,
+    }
 
 
 def test_unlisted_model_is_refused_before_anything_is_saved(client, monkeypatch) -> None:

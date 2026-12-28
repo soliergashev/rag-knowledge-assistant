@@ -46,7 +46,10 @@ interface Props {
 
 export function AssistantMessage({ threadId, message, status }: Props) {
   const [preview, setPreview] = useState<Source[] | null>(null);
-  const { origin, content } = message;
+  const { models } = useApp();
+  const { origin, content, model } = message;
+  const modelName =
+    model && (models.find((m) => m.id === model)?.label ?? model.split('/').pop());
   const badge = origin && BADGES[origin];
   // Answers saved before sources were numbered listed every passage found,
   // whether or not it was used.
@@ -62,6 +65,9 @@ export function AssistantMessage({ threadId, message, status }: Props) {
             <badge.Icon size={14} />
             {badge.text}
           </span>
+        )}
+        {modelName && (
+          <span className="truncate text-[13px] text-faint">{modelName}</span>
         )}
       </div>
       <div className="md:pl-9">

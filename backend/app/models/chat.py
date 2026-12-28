@@ -34,6 +34,8 @@ class MessageOut(BaseModel):
     sources: list[Source] = Field(default_factory=list)
     origin: Literal["documents", "general", "not_found"] | None = None
     feedback: Literal[-1, 1] | None = None
+    # The model that wrote it; None for user messages and older answers.
+    model: str | None = None
 
 
 class FeedbackRequest(BaseModel):

@@ -4,6 +4,7 @@ from openai import OpenAI
 from supabase import Client
 
 from app.auth.jwt_verifier import verify_supabase_jwt
+from app.config import get_settings
 from app.db.supabase_client import get_user_supabase
 from app.models.chat import CurrentUser
 from app.tracing import get_local_client, get_openai_client, get_openrouter_client
@@ -44,12 +45,14 @@ def get_user_jwt_dep(
     return creds.credentials
 
 
-def get_openai_dep() -> OpenAI:
-    return get_openai_client()
+def get_openai_dep() -> OpenAI | None:
+    """None when only local models may be used."""
+    return None if get_settings().LOCAL_ONLY else get_openai_client()
 
 
-def get_openrouter_dep() -> OpenAI:
-    return get_openrouter_client()
+def get_openrouter_dep() -> OpenAI | None:
+    """None when only local models may be used."""
+    return None if get_settings().LOCAL_ONLY else get_openrouter_client()
 
 
 def get_local_dep() -> OpenAI:

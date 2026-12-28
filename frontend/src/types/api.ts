@@ -31,6 +31,8 @@ export interface Message {
   sources?: Source[];
   origin?: Origin | null;
   feedback?: Rating;
+  /** Id of the model that wrote it; missing on older answers. */
+  model?: string | null;
 }
 
 export interface ChatModel {
@@ -63,6 +65,8 @@ export interface DocumentOut {
   status: DocumentStatus;
   error: string | null;
   chunk_count: number;
+  /** Indexed with another search model, so questions do not reach it. */
+  needs_reprocessing?: boolean;
   metadata?: {
     summary?: string;
     category?: string;

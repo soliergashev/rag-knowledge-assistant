@@ -21,13 +21,16 @@ class ModelConnection:
     @property
     def reasoning_effort(self) -> str | None:
         """Open models often think by default, which is slow on ordinary hardware
-        and uses up the reranker's small output limit."""
+        and can use up a small output limit."""
         return "none" if self.local else None
 
 
 def list_models() -> list[ChatModel]:
-    """All configured models, the default first."""
+    """The models users may choose, the default first."""
     settings = get_settings()
+    if settings.LOCAL_ONLY:
+        local = [m for m in settings.CHAT_MODELS if m.local]
+        return sorted(local, key=lambda m: m.id != settings.CHAT_MODEL)
     models = {m.id: m for m in settings.CHAT_MODELS}
     default = models.pop(settings.CHAT_MODEL, None) or ChatModel(
         id=settings.CHAT_MODEL, label=settings.CHAT_MODEL.split("/")[-1]

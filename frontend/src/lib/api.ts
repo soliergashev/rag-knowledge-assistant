@@ -114,6 +114,8 @@ export const api = {
   uploadDocument,
   previewDocument: (id: string) =>
     request<DocumentText>(`/api/documents/${id}/preview`),
+  reprocessDocument: (id: string) =>
+    request<void>(`/api/documents/${id}/reprocess`, { method: 'POST' }),
   downloadDocument: async (id: string) => {
     const { url } = await request<{ url: string }>(
       `/api/documents/${id}/download`,

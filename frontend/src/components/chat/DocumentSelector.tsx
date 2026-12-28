@@ -38,7 +38,9 @@ function Options() {
   const { library, selected, select } = useApp();
   const [filter, setFilter] = useState('');
   const ids = selected.map((d) => d.id);
-  const usable = library.documents.filter((d) => d.status !== 'failed');
+  const usable = library.documents.filter(
+    (d) => d.status !== 'failed' && !d.needs_reprocessing,
+  );
   const shown = usable.filter((d) =>
     d.filename.toLowerCase().includes(filter.trim().toLowerCase()),
   );

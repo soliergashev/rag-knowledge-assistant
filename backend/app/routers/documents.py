@@ -19,6 +19,7 @@ from app.config import get_settings
 from app.deps import get_current_user, get_user_jwt_dep, get_user_supabase_dep
 from app.models.chat import CurrentUser
 from app.models.document import DocumentOut, DocumentPreview, DocumentStatus, DownloadLink
+from app.services.embedding_service import get_embedder
 from app.services.hashing_service import compute_content_hash
 from app.services.ingestion_service import (
     process_document,
@@ -31,7 +32,8 @@ router = APIRouter(prefix="/api/documents", tags=["documents"])
 
 
 _COLUMNS = (
-    "id, filename, byte_size, status, error, chunk_count, metadata, created_at, updated_at"
+    "id, filename, byte_size, status, error, chunk_count, metadata, embedding_model, "
+    "created_at, updated_at"
 )
 _PREVIEW_CHARS = 20_000
 _DOWNLOAD_LINK_SECONDS = 60
@@ -41,6 +43,11 @@ _UNSAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._-]")
 def _safe_filename(name: str) -> str:
     base = os.path.basename(name or "").strip() or "upload"
     return _UNSAFE_FILENAME_RE.sub("_", base)
+
+
+def _to_out(row: dict) -> DocumentOut:
+    outdated = row["status"] == "ready" and row["embedding_model"] != get_embedder().model
+    return DocumentOut(**row, needs_reprocessing=outdated)
 
 
 @router.post(
@@ -87,7 +94,7 @@ async def upload_document(
     )
     if existing:
         response.status_code = status.HTTP_200_OK
-        return DocumentOut(**existing[0])
+        return _to_out(existing[0])
 
     # Update gate (3.2): same filename, different content for this user → treat
     # as a re-upload of an existing doc. Keep the doc id, overwrite the storage
@@ -145,7 +152,7 @@ async def upload_document(
             .data
         )
         response.status_code = status.HTTP_200_OK
-        return DocumentOut(**refreshed)
+        return _to_out(refreshed)
 
     document_id = uuid4()
     storage_path = f"{user.id}/{document_id}/{filename}"
@@ -208,7 +215,7 @@ def list_documents(
         .order("created_at", desc=True)
         .execute()
     )
-    return [DocumentOut(**r) for r in (res.data or [])]
+    return [_to_out(r) for r in (res.data or [])]
 
 
 def _get_file_info(user_sb: Client, document_id: UUID) -> dict:
@@ -253,6 +260,34 @@ def download_document(
         info["storage_path"], _DOWNLOAD_LINK_SECONDS, {"download": info["filename"]}
     )
     return DownloadLink(url=signed["signedURL"])
+
+
+@router.post("/{document_id}/reprocess", status_code=status.HTTP_204_NO_CONTENT)
+def reprocess_document(
+    document_id: UUID,
+    background_tasks: BackgroundTasks,
+    user: CurrentUser = Depends(get_current_user),
+    user_sb: Client = Depends(get_user_supabase_dep),
+    user_jwt: str = Depends(get_user_jwt_dep),
+) -> None:
+    """Index the stored file again, for example after a change of embedding model."""
+    started = (
+        user_sb.table("documents")
+        .update({"status": DocumentStatus.pending.value, "error": None})
+        .eq("id", str(document_id))
+        # Two runs at once would store every passage twice.
+        .in_("status", [DocumentStatus.ready.value, DocumentStatus.failed.value])
+        .execute()
+        .data
+    )
+    if not started:
+        raise HTTPException(status_code=409, detail="This document is already being processed.")
+    background_tasks.add_task(
+        process_document_incremental,
+        document_id=document_id,
+        user_id=user.id,
+        user_jwt=user_jwt,
+    )
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

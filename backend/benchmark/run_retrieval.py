@@ -122,24 +122,18 @@ def bm25_ranker(
 
 
 def vector_ranker(chunks: list[Chunk], depth: int = DEPTH) -> Ranker:
-    from app.config import get_settings
-    from app.services.embedding_service import embed_batch
-    from app.tracing import get_openai_client
+    from app.services.embedding_service import embed_passages, embed_query, get_embedder
 
-    client, model = get_openai_client(), get_settings().EMBEDDING_MODEL
+    embedder = get_embedder()
 
-    def embed(texts: list[str]) -> list[list[float]]:
-        vectors = []
-        for start in range(0, len(texts), 200):
-            for v in embed_batch(client, texts[start : start + 200], model):
-                norm = math.sqrt(sum(x * x for x in v))
-                vectors.append([x / norm for x in v])
-        return vectors
+    def unit(vector: list[float]) -> list[float]:
+        norm = math.sqrt(sum(x * x for x in vector))
+        return [x / norm for x in vector]
 
-    index = embed([text for _, text in chunks])
+    index = [unit(v) for v in embed_passages(embedder, [text for _, text in chunks])]
 
     def rank(query: str) -> list[int]:
-        [q] = embed([query])
+        q = unit(embed_query(embedder, query))
         scores = [sum(a * b for a, b in zip(q, v, strict=True)) for v in index]
         return sorted(range(len(chunks)), key=lambda i: -scores[i])[:depth]
 
@@ -164,19 +158,20 @@ def hybrid_ranker(chunks: list[Chunk], k: int = 60) -> Ranker:
 
 
 def rerank_ranker(chunks: list[Chunk]) -> Ranker:
-    """The app's pipeline: vector candidates, reranked by a model."""
+    """The app's pipeline with cloud models: vector candidates, reranked by a model."""
     from app.config import get_settings
     from app.services.model_service import ModelConnection
     from app.services.rerank_service import rerank
     from app.tracing import get_openai_client
 
     settings = get_settings()
+    reranker = ModelConnection(get_openai_client(), settings.RERANK_MODEL)
     candidates = vector_ranker(chunks, depth=settings.RERANK_CANDIDATES)
 
     def rank(query: str) -> list[int]:
         found = candidates(query)
         best = rerank(
-            ModelConnection(get_openai_client(), settings.RERANK_MODEL),
+            reranker,
             query,
             [chunks[i][1] for i in found],
             top_k=settings.RETRIEVAL_TOP_K,
@@ -258,12 +253,14 @@ def main() -> None:
     }
     if args.retriever != "bm25":
         from app.config import get_settings
+        from app.services.embedding_service import get_embedder
 
-        report["embedding_model"] = get_settings().EMBEDDING_MODEL
+        report["embedding_model"] = get_embedder().model
         if args.retriever == "rerank":
             report["rerank_model"] = get_settings().RERANK_MODEL
 
-    out = ROOT / "results" / f"{args.retriever}-{args.chunker}.json"
+    local = args.retriever != "bm25" and get_settings().use_local_search
+    out = ROOT / "results" / f"{args.retriever}-{args.chunker}{'-local' if local else ''}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({k: v for k, v in report.items() if k != "per_question"}, indent=2))

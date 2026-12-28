@@ -1,7 +1,7 @@
 import type { Origin, Source } from '../types/api';
 
 export type StreamEvent =
-  | { type: 'start'; message_id: string }
+  | { type: 'start'; message_id: string; model: string }
   | { type: 'delta'; content: string }
   | { type: 'tool_start'; tool: string }
   | { type: 'tool_end'; tool: string }

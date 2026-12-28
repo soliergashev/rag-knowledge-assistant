@@ -1,10 +1,9 @@
 from collections import Counter
 
 from langsmith import traceable
-from openai import OpenAI
 from supabase import Client
 
-from app.services.embedding_service import embed_batch
+from app.services.embedding_service import Embedder, embed_query
 from app.services.model_service import ModelConnection
 from app.services.rerank_service import rerank
 
@@ -26,28 +25,30 @@ def list_categories(user_sb: Client) -> list[str]:
 def search_documents(
     *,
     user_sb: Client,
-    openai_client: OpenAI,
+    embedder: Embedder,
     query: str,
     top_k: int,
-    embedding_model: str,
     candidates: int,
-    reranker: ModelConnection,
+    reranker: ModelConnection | None,
     category: str | None = None,
     document_ids: list[str] | None = None,
 ) -> dict:
     """Fetch the `candidates` most similar chunks and rerank them to `top_k`.
 
+    Without a `reranker`, the `top_k` most similar chunks are returned.
+
     `document_ids` limits every search to those documents.
     If a category filter matches nothing, the search is repeated without it and `note`
     tells the model so.
     """
-    [embedding] = embed_batch(openai_client, [query], embedding_model)
+    embedding = embed_query(embedder, query)
 
     def run(filter_jsonb: dict | None) -> list[dict]:
         params = {
             "query_embedding": embedding,
-            "match_count": max(candidates, top_k),
+            "match_count": max(candidates, top_k) if reranker else top_k,
             "filter_jsonb": filter_jsonb,
+            "query_model": embedder.model,
             "document_ids": document_ids,
         }
         return user_sb.rpc("search_document_chunks", params).execute().data or []
@@ -59,8 +60,9 @@ def search_documents(
         rows = run(None)
         note = "No documents matched the filter, so all documents were searched."
 
-    best = rerank(reranker, query, [r["content"] for r in rows], top_k=top_k)
-    rows = [rows[i] for i in best]
+    if reranker:
+        best = rerank(reranker, query, [r["content"] for r in rows], top_k=top_k)
+        rows = [rows[i] for i in best]
 
     results = [
         {

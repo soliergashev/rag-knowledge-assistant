@@ -22,6 +22,7 @@ from app.models.chat import CurrentUser, SendMessageRequest
 from app.services import retrieval_service, thread_service
 from app.services.answer_service import Answer, stream_answer
 from app.services.citation_service import Citations
+from app.services.embedding_service import get_embedder
 from app.services.history_service import build_history
 from app.services.model_service import ModelConnection, find_model
 
@@ -123,9 +124,9 @@ def send_message(
     body: SendMessageRequest,
     user: CurrentUser = Depends(get_current_user),
     user_sb: Client = Depends(get_user_supabase_dep),
-    openrouter_client: OpenAI = Depends(get_openrouter_dep),
+    openrouter_client: OpenAI | None = Depends(get_openrouter_dep),
     local_client: OpenAI = Depends(get_local_dep),
-    openai_client: OpenAI = Depends(get_openai_dep),
+    openai_client: OpenAI | None = Depends(get_openai_dep),
 ) -> StreamingResponse:
     thread = thread_service.get_thread(user_sb, thread_id)
     settings = get_settings()
@@ -136,9 +137,8 @@ def send_message(
         local_client if chosen.local else openrouter_client, chosen.id, chosen.local
     )
     # With a local model, the passages are not sent to a cloud model for ranking.
-    reranker = (
-        chat_model if chosen.local else ModelConnection(openai_client, settings.RERANK_MODEL)
-    )
+    reranker = None if chosen.local else ModelConnection(openai_client, settings.RERANK_MODEL)
+    top_k = settings.LOCAL_RETRIEVAL_TOP_K if chosen.local else settings.RETRIEVAL_TOP_K
     citations = Citations()
     history = _load_history(user_sb, thread_id, citations)
     document_ids = [str(d) for d in body.document_ids] if body.document_ids else None
@@ -154,10 +154,9 @@ def send_message(
     def search(args: dict) -> dict:
         output = retrieval_service.search_documents(
             user_sb=user_sb,
-            openai_client=openai_client,
+            embedder=get_embedder(),
             query=args.get("query", ""),
-            top_k=settings.RETRIEVAL_TOP_K,
-            embedding_model=settings.EMBEDDING_MODEL,
+            top_k=top_k,
             candidates=settings.RERANK_CANDIDATES,
             reranker=reranker,
             category=args.get("category"),
@@ -191,13 +190,14 @@ def send_message(
                     "content": answer.text,
                     "sources": sources,
                     "origin": answer.origin,
+                    "model": chat_model.model,
                 }
             ).execute()
         return sources
 
     def event_stream() -> Generator[bytes]:
         try:
-            yield _sse_event({"type": "start", "message_id": message_id})
+            yield _sse_event({"type": "start", "message_id": message_id, "model": chat_model.model})
             if thread.title == _DEFAULT_TITLE:
                 title = body.content[:60].strip() or _DEFAULT_TITLE
                 thread_service.update_thread_title(user_sb, thread_id, title)

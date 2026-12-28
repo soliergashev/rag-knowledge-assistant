@@ -10,9 +10,8 @@ import sys
 
 from app.config import get_settings
 from app.db.supabase_client import get_service_supabase
-from app.services.metadata_service import extract_metadata
+from app.services.metadata_service import extract_metadata, get_labeler
 from app.services.parsing_service import extract_text
-from app.tracing import get_openai_client
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -37,9 +36,7 @@ def main() -> int:
         try:
             blob = sb.storage.from_(settings.STORAGE_BUCKET).download(doc["storage_path"])
             metadata = extract_metadata(
-                get_openai_client(),
-                extract_text(doc["storage_path"], blob),
-                model=settings.METADATA_MODEL,
+                get_labeler(), extract_text(doc["storage_path"], blob)
             )
             sb.table("documents").update({"metadata": metadata.model_dump()}).eq(
                 "id", doc["id"]

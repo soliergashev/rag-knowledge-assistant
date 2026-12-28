@@ -44,5 +44,7 @@ class DocumentOut(BaseModel):
     error: str | None = None
     chunk_count: int = 0
     metadata: dict = Field(default_factory=dict)
+    # Indexed with another embedding model, so searches do not include it.
+    needs_reprocessing: bool = False
     created_at: datetime
     updated_at: datetime

@@ -88,7 +88,7 @@ export function useChats({ onTitle, onActivity }: Options) {
         for await (const event of parseSSE(response)) {
           switch (event.type) {
             case 'start':
-              updateAnswer(() => ({ id: event.message_id }));
+              updateAnswer(() => ({ id: event.message_id, model: event.model }));
               break;
             case 'delta':
               updateAnswer((a) => ({ content: a.content + event.content }));

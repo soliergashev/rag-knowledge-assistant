@@ -1,10 +1,12 @@
 """Answer-quality benchmark: the app's chat loop on every question, then graded.
 
     python -m benchmark.run_answers --model openai/gpt-4o-mini
+    python -m benchmark.run_answers --model rag-gemma4   # local, see local_models/
     python -m benchmark.run_answers --regrade   # grade saved answers again
 
 Search, reranking, prompts and citations are the app's own code; only the
-database is replaced by an in-memory index. Calls OpenAI and OpenRouter.
+database is replaced by an in-memory index. Calls OpenAI, and OpenRouter or the
+local model server.
 The judge is not told which model wrote an answer.
 """
 
@@ -23,14 +25,26 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.routers.chat import build_search_tool
-from app.services.chat_service import stream_chat
+from app.services.answer_service import Answer, stream_answer
 from app.services.citation_service import Citations
-from app.tracing import get_openai_client, get_openrouter_client
-from benchmark.run_retrieval import ROOT, Chunk, Ranker, load_chunks, load_questions, rerank_ranker
+from app.services.embedding_service import get_embedder
+from app.services.model_service import ModelConnection, find_model
+from app.tracing import get_local_client, get_openai_client, get_openrouter_client
+from benchmark.run_retrieval import (
+    ROOT,
+    Chunk,
+    Ranker,
+    load_chunks,
+    load_questions,
+    rerank_ranker,
+    vector_ranker,
+)
 
 JUDGE = "gpt-6.1-terra"  # called through OpenAI directly
 WORKERS = 6
 REQUESTS_PER_MINUTE = 18  # OpenRouter allows new accounts 20 per model
+
+CLOUD_EMBEDDINGS = "text-embedding-3-small"
 
 RESULTS = ROOT / "results" / "answers"
 
@@ -85,39 +99,50 @@ class Grade(BaseModel):
     supported: bool
 
 
-def answer(client: PacedClient, model: str, question: str, chunks: list[Chunk], rank: Ranker) -> dict:
-    citations = Citations()
+def answer(chat: ModelConnection, question: str, chunks: list[Chunk], rank: Ranker) -> dict:
+    settings = get_settings()
+    top_k = settings.LOCAL_RETRIEVAL_TOP_K if chat.local else settings.RETRIEVAL_TOP_K
+    citations, shown, searches = Citations(), Answer(), 0
 
     def search(args: dict) -> dict:
+        nonlocal searches
+        searches += 1
         results = []
-        for i in rank(args.get("query", ""))[: get_settings().RETRIEVAL_TOP_K]:
+        for i in rank(args.get("query", ""))[:top_k]:
             section, content = chunks[i]
             number = citations.add({"document_id": section, "chunk_index": i, "content": content})
             name = f"47-cfr-{section}.md"
             results.append({"number": number, "document_name": name, "content": content})
         return {"results": results}
 
-    started = time.perf_counter() - client.waited
-    text, error = "", None
-    for event in stream_chat(
-        client,
+    def waited() -> float:
+        return 0.0 if chat.local else chat.client.waited
+
+    started, error = time.perf_counter() - waited(), None
+    for event in stream_answer(
+        chat.client,
+        answer=shown,
+        mode="documents",
+        citations=citations,
+        search=search,
+        search_tool=build_search_tool([]),
         history=[],
         user_input=question,
-        model=model,
-        tools=[build_search_tool([])],
-        tool_dispatch={"search_documents": search},
+        model=chat.model,
         max_tool_turns=get_settings().MAX_TOOL_TURNS,
         max_tokens=get_settings().CHAT_MAX_TOKENS,
+        reasoning_effort=chat.reasoning_effort,
+        check_search=chat.local,
     ):
-        if event["type"] == "final":
-            text = event["assistant_text"]
-        elif event["type"] == "error":
+        if event["type"] == "error":
             error = event["message"]
+    text = shown.text
     return {
         "answer": text,
         "cited": [s["chunk_index"] for s in citations.used_in(text)],
         "numbers": [s["number"] for s in citations.used_in(text)],
-        "seconds": round(time.perf_counter() - client.waited - started, 2),
+        "seconds": round(time.perf_counter() - waited() - started, 2),
+        "searches": searches,
         "error": error,
     }
 
@@ -180,21 +205,24 @@ def summarize(rows: list[dict]) -> dict:
         "rightly_declined": share([r for r in trick if r["verdict"] == "declined"], trick),
         "supported_by_citations": share([r for r in given if r["supported"]], given),
         "right_passage_cited": share([r for r in asked if r["right_passage_cited"]], asked),
+        "failed_or_empty": sum(not r["answer"].strip() or bool(r.get("error")) for r in rows),
         "median_seconds": statistics.median(r["seconds"] for r in rows),
     }
 
 
-def save(model: str, rows: list[dict]) -> None:
+def save(model: str, rows: list[dict], rerank_model: str | None, embedding_model: str) -> None:
     report = {
         "model": model,
         "judge": JUDGE,
-        "rerank_model": get_settings().RERANK_MODEL,
+        "rerank_model": rerank_model,
+        "embedding_model": embedding_model,
         "questions_sha256": hashlib.sha256((ROOT / "questions.jsonl").read_bytes()).hexdigest(),
         "metrics": summarize(rows),
         "answers": rows,
     }
     RESULTS.mkdir(parents=True, exist_ok=True)
-    out = RESULTS / f"{model.replace('/', '--')}.json"
+    local = "--local-search" if embedding_model != CLOUD_EMBEDDINGS else ""
+    out = RESULTS / f"{model.replace('/', '--')}{local}.json"
     out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(model, json.dumps(report["metrics"]))
 
@@ -216,26 +244,39 @@ def main() -> None:
                 rows = pool.map(
                     lambda row: grade_row(judge, by_id[row["id"]], row, chunks), saved["answers"]
                 )
-                save(saved["model"], list(rows))
+                embedded = saved.get("embedding_model", CLOUD_EMBEDDINGS)
+                save(saved["model"], list(rows), saved["rerank_model"], embedded)
         return
 
-    client = PacedClient(get_openrouter_client(), REQUESTS_PER_MINUTE)
-    rank = rerank_ranker(chunks)
+    known = find_model(args.model)
+    if known and known.local:
+        # One at a time: the times should be what a single user would see.
+        chat, workers = ModelConnection(get_local_client(), args.model, local=True), 1
+        rank, rerank_model = vector_ranker(chunks), None
+    else:
+        paced = PacedClient(get_openrouter_client(), REQUESTS_PER_MINUTE)
+        chat, workers = ModelConnection(paced, args.model), WORKERS
+        rank, rerank_model = rerank_ranker(chunks), get_settings().RERANK_MODEL
 
     def run(q: dict) -> dict:
-        row = answer(client, args.model, q["question"], chunks, rank)
-        if error := row.pop("error"):
-            raise RuntimeError(f"{q['id']}: {error}")
+        row = answer(chat, q["question"], chunks, rank)
+        # A cloud error is usually a rate limit. A local one is a result.
+        if row["error"] and not chat.local:
+            raise RuntimeError(f"{q['id']}: {row['error']}")
+        print(q["id"], row["seconds"], row["error"] or "", flush=True)
         about = {
             "id": q["id"],
             "answerable": q["answerable"],
             "question": q["question"],
             "reference": q.get("answer"),
         }
-        return grade_row(judge, q, {**about, **row}, chunks)
+        return {**about, **row}
 
+    with ThreadPoolExecutor(workers) as pool:
+        rows = list(pool.map(run, questions))
     with ThreadPoolExecutor(WORKERS) as pool:
-        save(args.model, list(pool.map(run, questions)))
+        graded = pool.map(lambda q, row: grade_row(judge, q, row, chunks), questions, rows)
+        save(args.model, list(graded), rerank_model, get_embedder().model)
 
 
 if __name__ == "__main__":

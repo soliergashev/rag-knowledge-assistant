@@ -1,9 +1,11 @@
 import logging
 
 from langsmith import traceable
-from openai import OpenAI
 
+from app.config import get_settings
 from app.models.metadata import DocumentMetadata
+from app.services.model_service import ModelConnection
+from app.tracing import get_local_client, get_openai_client
 
 logger = logging.getLogger(__name__)
 
@@ -18,10 +20,19 @@ _SYSTEM_PROMPT = (
 _MAX_INPUT_CHARS = 8000  # The start of a document is enough to label it.
 
 
+def get_labeler() -> ModelConnection:
+    s = get_settings()
+    if s.use_local_search:
+        return ModelConnection(get_local_client(), s.LOCAL_METADATA_MODEL, local=True)
+    return ModelConnection(get_openai_client(), s.METADATA_MODEL)
+
+
 @traceable(run_type="chain", name="extract_metadata")
-def extract_metadata(openai_client: OpenAI, text: str, *, model: str) -> DocumentMetadata:
-    completion = openai_client.chat.completions.parse(
-        model=model,
+def extract_metadata(labeler: ModelConnection, text: str) -> DocumentMetadata:
+    effort = labeler.reasoning_effort
+    completion = labeler.client.chat.completions.parse(
+        model=labeler.model,
+        **({"reasoning_effort": effort} if effort else {}),
         messages=[
             {"role": "system", "content": _SYSTEM_PROMPT},
             {"role": "user", "content": text[:_MAX_INPUT_CHARS]},
@@ -34,14 +45,14 @@ def extract_metadata(openai_client: OpenAI, text: str, *, model: str) -> Documen
     return parsed
 
 
-def metadata_or_empty(openai_client: OpenAI, text: str, *, model: str) -> dict:
+def metadata_or_empty(labeler: ModelConnection, text: str) -> dict:
     """Metadata for storage, or {} when extraction fails.
 
     Labels are optional: a failure must not stop a document from being searchable.
     scripts/backfill_document_metadata.py picks up documents left with {}.
     """
     try:
-        return extract_metadata(openai_client, text, model=model).model_dump()
+        return extract_metadata(labeler, text).model_dump()
     except Exception:
         logger.exception("metadata extraction failed; continuing without it")
         return {}

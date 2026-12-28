@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from app.services.embedding_service import embed_batch
+from app.services.embedding_service import Embedder, embed_passages
 
 
 @dataclass
@@ -28,10 +28,10 @@ class _FakeOpenAI:
         self.embeddings = _FakeEmbeddings(vectors)
 
 
-def test_embed_batch_returns_one_vector_per_input() -> None:
+def test_embed_passages_returns_one_vector_per_input() -> None:
     vectors = [[0.0] * 1536, [1.0] * 1536]
     client = _FakeOpenAI(vectors)
-    out = embed_batch(client, ["a", "b"], "text-embedding-3-small")  # type: ignore[arg-type]
+    out = embed_passages(Embedder(client, "text-embedding-3-small", 1536), ["a", "b"])  # type: ignore[arg-type]
     assert len(out) == 2
     assert all(len(v) == 1536 for v in out)
     assert client.embeddings.last_kwargs == {
@@ -40,7 +40,7 @@ def test_embed_batch_returns_one_vector_per_input() -> None:
     }
 
 
-def test_embed_batch_splits_long_input_and_keeps_order() -> None:
+def test_embed_passages_splits_long_input_and_keeps_order() -> None:
     from types import SimpleNamespace
 
     sizes = []
@@ -50,6 +50,6 @@ def test_embed_batch_splits_long_input_and_keeps_order() -> None:
         return SimpleNamespace(data=[SimpleNamespace(embedding=[float(t)]) for t in input])
 
     client = SimpleNamespace(embeddings=SimpleNamespace(create=create))
-    out = embed_batch(client, [str(i) for i in range(450)], "m")
+    out = embed_passages(Embedder(client, "m", 1), [str(i) for i in range(450)])
     assert sizes == [200, 200, 50]
     assert out == [[float(i)] for i in range(450)]

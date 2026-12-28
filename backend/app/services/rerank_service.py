@@ -13,7 +13,6 @@ _SYSTEM_PROMPT = (
     "passages, best first."
 )
 _TIMEOUT_SECONDS = 8
-_LOCAL_TIMEOUT_SECONDS = 60  # A local model may have to be loaded first.
 
 
 class Ranking(BaseModel):
@@ -34,14 +33,11 @@ def rerank(
         return order
 
     listing = "\n\n".join(f"[{i}] {text}" for i, text in enumerate(passages))
-    timeout = _LOCAL_TIMEOUT_SECONDS if reranker.local else _TIMEOUT_SECONDS
-    effort = reranker.reasoning_effort
     try:
         completion = reranker.client.with_options(
-            timeout=timeout, max_retries=0
+            timeout=_TIMEOUT_SECONDS, max_retries=0
         ).chat.completions.parse(
             model=reranker.model,
-            **({"reasoning_effort": effort} if effort else {}),
             temperature=0,
             max_tokens=100,
             response_format=Ranking,
