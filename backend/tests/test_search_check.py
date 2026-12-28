@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from app.services import answer_service, chat_service
 from app.services.answer_service import Answer, stream_answer
 from app.services.citation_service import Citations
-from app.services.search_check import with_search_check
+from app.services.search_check import SearchDecision, missing_search, with_search_check
 
 
 def _delta(text: str) -> dict:
@@ -79,3 +79,16 @@ def test_first_query_is_searched_before_the_model_is_asked() -> None:
     assert user["content"] == "Q"
     assert call["tool_calls"][0]["id"] == result["tool_call_id"]
     assert json.loads(result["content"]) == {"got": "q"}
+
+
+def test_only_small_talk_and_edits_need_no_search() -> None:
+    def ask(kind: str, query: str) -> str | None:
+        parsed = SearchDecision(kind=kind, query=query)
+        reply = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=parsed))])
+        completions = SimpleNamespace(parse=lambda **_: reply)
+        client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+        return missing_search(client, history=[], user_input="Q", model="m", reasoning_effort=None)
+
+    assert ask("question", "activity page") == "activity page"
+    assert ask("question", " ") == "Q"
+    assert ask("small_talk", "") is ask("edit_answer", "") is None

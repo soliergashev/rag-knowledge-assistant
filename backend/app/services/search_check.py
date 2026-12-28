@@ -7,6 +7,7 @@ runs the search itself when one was needed.
 
 import logging
 from collections.abc import Callable, Iterator
+from typing import Literal
 
 from langsmith import traceable
 from openai import OpenAI
@@ -17,18 +18,21 @@ from app.services.history_service import without_searches
 logger = logging.getLogger(__name__)
 
 _PROMPT = (
-    "Decide whether the user's last message needs information looked up. It does if it "
-    "asks about any fact, person, place, company, rule, number, or document, whatever "
-    "the topic, even if you know the answer. It does not if it is only a greeting, "
-    "thanks, or small talk, or if it asks to rewrite, shorten, or translate an earlier "
-    "answer. If it does, write a search query that makes sense without the "
-    "conversation. Otherwise leave the query empty."
+    "Sort the user's last message to a document assistant into one kind:\n"
+    "- small_talk: only a greeting, thanks, praise, or goodbye.\n"
+    "- edit_answer: asks to shorten, rewrite, translate, or reformat the assistant's "
+    "previous answer.\n"
+    "- question: everything else. Any question or request for information, on any topic, "
+    "including the user's own work, projects, plans, and files, or a doubt about an "
+    "earlier answer.\n"
+    "If unsure, choose question. For a question, also write a search query that makes "
+    "sense without the conversation. Otherwise leave the query empty."
 )
 _RECENT_MESSAGES = 4
 
 
 class SearchDecision(BaseModel):
-    needs_search: bool
+    kind: Literal["small_talk", "edit_answer", "question"]
     query: str
 
 
@@ -63,7 +67,7 @@ def missing_search(
     except Exception:
         logger.exception("search check failed; keeping the model's reply")
         return None
-    if decision is None or not decision.needs_search:
+    if decision is None or decision.kind != "question":
         return None
     return decision.query.strip() or user_input
 
