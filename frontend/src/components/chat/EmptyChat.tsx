@@ -9,7 +9,9 @@ export function EmptyChat({ onAsk }: { onAsk: (question: string) => void }) {
   const { library, selected } = useApp();
   const { canUpload } = useWorkspace();
   const pool = selected.length > 0 ? selected : library.documents;
-  const ready = pool.filter((d) => d.status === 'ready').slice(0, 3);
+  const ready = pool
+    .filter((d) => d.status === 'ready' && !d.needs_reprocessing)
+    .slice(0, 3);
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">

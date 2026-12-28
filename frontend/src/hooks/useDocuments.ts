@@ -145,6 +145,22 @@ export function useDocuments() {
     );
   }, []);
 
+  /** Returns how many could not be started. */
+  const reprocessAll = useCallback(
+    async (ids: string[]): Promise<number> => {
+      let failed = 0;
+      for (const id of ids) {
+        try {
+          await reprocess(id);
+        } catch {
+          failed += 1;
+        }
+      }
+      return failed;
+    },
+    [reprocess],
+  );
+
   const remove = useCallback(async (id: string) => {
     await api.deleteDocument(id);
     setDocuments((prev) => prev.filter((d) => d.id !== id));
@@ -158,6 +174,7 @@ export function useDocuments() {
     upload,
     dismissUpload,
     reprocess,
+    reprocessAll,
     remove,
   };
 }

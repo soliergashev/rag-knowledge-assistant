@@ -164,4 +164,4 @@ yet, add `--workspace` and its id to the second one.
 | The backend keeps restarting | `docker compose --env-file backend/.env logs backend` shows which setting is wrong |
 | "You need an invitation" after signing in | `ALLOW_NEW_WORKSPACES` is `false`, and the person has not accepted an invitation, or was removed |
 | Local models are greyed out in the menu | Ollama is not running, or the models are not installed yet |
-| Documents show **Needs reprocessing** | The search model changed: use **Reprocess** in the library |
+| Documents show **Needs reprocessing** | The search model changed: an admin clicks **Reprocess all** in the library or the chat |

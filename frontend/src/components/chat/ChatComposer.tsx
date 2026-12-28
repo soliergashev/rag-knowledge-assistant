@@ -4,6 +4,7 @@ import { useApp } from '../../hooks/useApp';
 import { useWorkspace } from '../../hooks/useWorkspace';
 import { isProcessing } from '../../lib/api';
 import { ACCEPTED } from '../../lib/files';
+import { SearchNotice } from '../documents/SearchNotice';
 import { AnswerModeSelector } from './AnswerModeSelector';
 import { DocumentSelector } from './DocumentSelector';
 import { ModelSelector } from './ModelSelector';
@@ -52,6 +53,8 @@ export function ChatComposer({ streaming, onSend, onStop }: Props) {
 
   return (
     <footer className="mx-auto w-[91%] max-w-[800px] flex-none">
+      {/* Documents picked by hand are always searched. */}
+      {selected.length === 0 && <SearchNotice className="mt-3" />}
       <div className="mt-3 rounded-[19px] border border-edge bg-card p-2.5 shadow-[0_4px_18px_#1c366510,0_1px_3px_#15255007] transition duration-150 focus-within:border-[--focus] md:p-[15px]">
         <textarea
           ref={area}

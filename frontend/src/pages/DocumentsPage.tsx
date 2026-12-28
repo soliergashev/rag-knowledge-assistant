@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Folder, Upload } from 'lucide-react';
 import { DocumentTable } from '../components/documents/DocumentTable';
+import { SearchNotice } from '../components/documents/SearchNotice';
 import { UploadDropzone } from '../components/documents/UploadDropzone';
 import { PageHeader } from '../components/layout/PageHeader';
 import { useApp } from '../hooks/useApp';
@@ -79,6 +80,7 @@ export default function DocumentsPage() {
               Documents shared in your workspace. Only admins can add new ones.
             </p>
           )}
+          <SearchNotice className="mb-4" />
           <div className="flex flex-wrap gap-2.5">
             <input
               type="search"
