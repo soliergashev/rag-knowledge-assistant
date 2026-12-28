@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type {
+  ApiKey,
   ChatModel,
   DocumentOut,
   DocumentText,
@@ -147,6 +148,14 @@ export const api = {
     ),
   revokeInvitation: (id: string) =>
     request<void>(`/api/workspace/invitations/${id}`, { method: 'DELETE' }),
+  listApiKeys: () => request<ApiKey[]>('/api/workspace/api-keys'),
+  createApiKey: (name: string, expiresInDays: number | null) =>
+    request<{ id: string; key: string }>(
+      '/api/workspace/api-keys',
+      json('POST', { name, expires_in_days: expiresInDays }),
+    ),
+  revokeApiKey: (id: string) =>
+    request<void>(`/api/workspace/api-keys/${id}`, { method: 'DELETE' }),
   /** Works before signing in. */
   previewInvitation: async (token: string) => {
     const r = await fetch(`${API_URL}/api/invitations/preview`, {

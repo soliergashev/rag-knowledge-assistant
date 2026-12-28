@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Check, Copy, UserPlus, Users } from 'lucide-react';
+import { UserPlus, Users } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { PageHeader } from '../components/layout/PageHeader';
+import { ApiKeys } from '../components/members/ApiKeys';
+import { ROW, SECTION } from '../components/members/styles';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { Modal } from '../components/ui/Modal';
+import { CopyOnceDialog } from '../components/ui/CopyOnceDialog';
 import { Switch } from '../components/ui/Switch';
 import { useApp } from '../hooks/useApp';
 import { useAuth } from '../hooks/useAuth';
@@ -13,9 +15,6 @@ import { errorText, formatDate } from '../lib/format';
 import { invitationLink } from '../lib/invitation';
 import type { Invitation, Member, Role } from '../types/api';
 
-const SECTION = 'mt-6 rounded-[13px] border border-line bg-card p-4 md:p-5';
-const ROW =
-  'flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3 first:border-0 first:pt-0 last:pb-0';
 const ROLE_NAMES: Record<Role, string> = { admin: 'Admin', user: 'User' };
 
 export default function MembersPage() {
@@ -192,12 +191,18 @@ function Members() {
               })}
             </ul>
           </section>
+
+          <ApiKeys />
         </div>
       </div>
       {removing && (
         <ConfirmDialog
           title="Remove from workspace?"
-          message={`${removing.email} loses access to the documents and to their chats here. Documents they uploaded stay in the library.`}
+          message={`${removing.email} loses access to the documents and to their chats here. Documents they uploaded stay in the library.${
+            removing.role === 'admin'
+              ? ' API keys they created keep working, so revoke any they may still have.'
+              : ''
+          }`}
           action="Remove"
           onConfirm={async () => {
             await api.removeMember(removing.user_id);
@@ -322,55 +327,17 @@ function Invite({ onCreated }: { onCreated: () => Promise<void> }) {
         </p>
       )}
       {created && (
-        <InvitationLink {...created} onClose={() => setCreated(null)} />
+        <CopyOnceDialog
+          title="Invitation link"
+          value={created.link}
+          copyLabel="Copy link"
+          note="You cannot see this link again after closing. You can always create a new one."
+          onClose={() => setCreated(null)}
+        >
+          Send this link to <strong>{created.email}</strong>. The app does not email
+          it for you. It works once, only for this address, for 7 days.
+        </CopyOnceDialog>
       )}
     </form>
-  );
-}
-
-function InvitationLink({
-  email,
-  link,
-  onClose,
-}: {
-  email: string;
-  link: string;
-  onClose: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Modal title="Invitation link" onClose={onClose}>
-      <p className="break-words leading-relaxed text-prose">
-        Send this link to <strong>{email}</strong>. The app does not email it for
-        you. It works once, only for this address, for 7 days.
-      </p>
-      <input
-        readOnly
-        aria-label="Invitation link"
-        className="input mt-4 w-full"
-        value={link}
-        onFocus={(e) => e.target.select()}
-      />
-      <p className="mt-2 text-[13px] text-muted">
-        You cannot see this link again after closing. You can always create a new
-        one.
-      </p>
-      <div className="mt-5 flex justify-end">
-        <button
-          type="button"
-          className="btn-primary py-2.5"
-          onClick={() =>
-            // If the browser refuses, the link can still be copied by hand.
-            void navigator.clipboard.writeText(link).then(
-              () => setCopied(true),
-              () => undefined,
-            )
-          }
-        >
-          {copied ? <Check size={16} /> : <Copy size={16} />}
-          {copied ? 'Copied' : 'Copy link'}
-        </button>
-      </div>
-    </Modal>
   );
 }

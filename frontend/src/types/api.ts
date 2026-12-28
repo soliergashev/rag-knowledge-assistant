@@ -83,6 +83,18 @@ export interface Invitation {
   expires_at: string;
 }
 
+export interface ApiKey {
+  id: string;
+  name: string;
+  /** Its first characters. The key itself is shown only once. */
+  prefix: string;
+  /** Null when that account was deleted. */
+  created_by: string | null;
+  created_at: string;
+  last_used_at: string | null;
+  expires_at: string | null;
+}
+
 export interface InvitationPreview {
   workspace_name: string;
   email: string;
