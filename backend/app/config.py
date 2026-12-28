@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     STORAGE_BUCKET: str = "documents"
     MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024  # 5 MiB
-    ALLOWED_EXTENSIONS: list[str] = [".md", ".txt"]
+    ALLOWED_EXTENSIONS: list[str] = [".md", ".txt", ".pdf", ".docx", ".html", ".htm"]
 
     SUPABASE_URL: str
     SUPABASE_ANON_KEY: str

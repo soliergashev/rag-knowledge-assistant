@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { cn } from '../lib/utils';
 
-const ALLOWED_EXTS = ['.md', '.txt'];
+const ALLOWED_EXTS = ['.pdf', '.docx', '.html', '.htm', '.md', '.txt'];
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export function DocumentDropzone({
@@ -65,14 +65,14 @@ export function DocumentDropzone({
           <div>
             {isUploading
               ? 'Uploading…'
-              : 'Drop a .md or .txt file here, or click to choose'}
+              : 'Drop a PDF, Word, HTML, Markdown or text file here, or click to choose'}
           </div>
           <div className="mt-1 text-xs text-slate-400">Max 5 MiB</div>
         </div>
         <input
           ref={inputRef}
           type="file"
-          accept=".md,.txt"
+          accept={ALLOWED_EXTS.join(',')}
           multiple
           className="hidden"
           onChange={(e) => void handle(e.target.files)}

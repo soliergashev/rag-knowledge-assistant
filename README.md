@@ -6,7 +6,7 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 
 - **Agentic retrieval** — the LLM decides when to search your documents via tool calling, rather than retrieving blindly on every message.
 - **Chat** — threaded conversations with token-by-token streaming over SSE.
-- **Document ingestion** — drag-and-drop upload, background chunking + embedding, live processing status.
+- **Document ingestion** — drag-and-drop upload of PDF, Word, HTML, Markdown, and text files, background chunking + embedding, live processing status.
 - **Document labels and filters** — each document gets a summary, category, and tags; the assistant can limit a search to one category.
 - **Smart re-ingestion** — content-hash deduplication and incremental updates that only re-embed changed chunks.
 - **Multi-tenant security** — Postgres Row-Level Security so users only ever see their own data.
@@ -59,7 +59,7 @@ Only the Supabase **anon** key belongs in `frontend/.env`. The service-role key 
 
 **4. Try it**
 
-Open http://localhost:5173, sign up, upload a file from [`backend/sample_docs/`](backend/sample_docs) on the Documents page, and ask about it in a new chat. Uploads are currently limited to `.md` and `.txt` files up to 5 MiB.
+Open http://localhost:5173, sign up, upload a file from [`backend/sample_docs/`](backend/sample_docs) on the Documents page, and ask about it in a new chat. Uploads can be PDF, Word (`.docx`), HTML, Markdown, or text files up to 5 MiB. Scanned PDFs need text recognition (OCR) first.
 
 ## Tests
 
@@ -75,7 +75,7 @@ A draft [telecom retrieval benchmark](backend/benchmark) tests search on 42 ques
 
 Working today: chat, ingestion, vector retrieval with citations, category filtering, deduplication, and incremental re-ingestion.
 
-Planned: PDF/DOCX/HTML support, hybrid search with reranking, and a larger, expert-reviewed benchmark that also covers answer quality.
+Planned: hybrid search with reranking, and a larger, expert-reviewed benchmark that also covers answer quality.
 
 ## License
 

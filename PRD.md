@@ -22,7 +22,7 @@ they can check.
 | Chat | Persistent threads, streamed responses |
 | Retrieval | The model decides when to search; vector search over document chunks |
 | Citations | Sources shown with each answer and saved with the message |
-| Ingestion | `.md` and `.txt` up to 5 MiB, chunked and embedded in the background |
+| Ingestion | PDF, DOCX, HTML, Markdown, and text up to 5 MiB, chunked and embedded in the background |
 | Metadata | Summary, category, and tags per document; search can be limited to a category |
 | Deduplication | Re-uploading identical content creates no new document |
 | Incremental updates | Re-uploading a changed file embeds only the changed chunks |
@@ -34,7 +34,6 @@ they can check.
 | Area | Requirement |
 |------|-------------|
 | Benchmark | Expert-reviewed questions; hybrid, reranked, and answer-quality results |
-| Formats | PDF, DOCX, and HTML |
 | Hybrid search | Combine keyword and vector search, then rerank |
 | Structured data | Read-only text-to-SQL over public telecom datasets |
 | Web search | Fallback when the documents do not contain the answer |

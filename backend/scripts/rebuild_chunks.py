@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.db.supabase_client import get_service_supabase
 from app.services.embedding_service import embed_batch
 from app.services.ingestion_service import chunk_with_hashes
+from app.services.parsing_service import extract_text
 from app.tracing import get_openai_client
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -47,7 +48,7 @@ def main() -> int:
         try:
             blob = sb.storage.from_(settings.STORAGE_BUCKET).download(doc["storage_path"])
             chunks = chunk_with_hashes(
-                blob.decode("utf-8", errors="replace"),
+                extract_text(doc["storage_path"], blob),
                 chunk_size=settings.CHUNK_SIZE,
                 overlap=settings.CHUNK_OVERLAP,
             )

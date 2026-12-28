@@ -38,3 +38,18 @@ def test_embed_batch_returns_one_vector_per_input() -> None:
         "model": "text-embedding-3-small",
         "input": ["a", "b"],
     }
+
+
+def test_embed_batch_splits_long_input_and_keeps_order() -> None:
+    from types import SimpleNamespace
+
+    sizes = []
+
+    def create(*, model: str, input: list[str]):
+        sizes.append(len(input))
+        return SimpleNamespace(data=[SimpleNamespace(embedding=[float(t)]) for t in input])
+
+    client = SimpleNamespace(embeddings=SimpleNamespace(create=create))
+    out = embed_batch(client, [str(i) for i in range(450)], "m")
+    assert sizes == [200, 200, 50]
+    assert out == [[float(i)] for i in range(450)]

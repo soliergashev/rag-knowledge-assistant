@@ -2,17 +2,20 @@ import logging
 from uuid import UUID
 
 from langsmith import traceable
+from supabase import Client
 
 from app.config import get_settings
 from app.db.supabase_client import get_user_supabase
 from app.services.embedding_service import embed_batch
 from app.services.hashing_service import compute_content_hash
 from app.services.metadata_service import metadata_or_empty
+from app.services.parsing_service import extract_text
 from app.tracing import get_openai_client
 
 logger = logging.getLogger(__name__)
 
 
+_ROWS_PER_INSERT = 200
 _SEPARATORS: tuple[str, ...] = ("\n\n", "\n", ". ", " ")
 
 
@@ -69,6 +72,11 @@ def chunk_text(text: str, *, chunk_size: int, overlap: int) -> list[str]:
     return chunks
 
 
+def _insert_chunks(user_sb: Client, rows: list[dict]) -> None:
+    for i in range(0, len(rows), _ROWS_PER_INSERT):
+        user_sb.table("document_chunks").insert(rows[i : i + _ROWS_PER_INSERT]).execute()
+
+
 @traceable(run_type="chain", name="process_document")
 def process_document(
     *,
@@ -103,7 +111,7 @@ def process_document(
         blob = user_sb.storage.from_(settings.STORAGE_BUCKET).download(
             doc["storage_path"]
         )
-        text = blob.decode("utf-8", errors="replace")
+        text = extract_text(doc["storage_path"], blob)
 
         chunks = chunk_with_hashes(
             text, chunk_size=settings.CHUNK_SIZE, overlap=settings.CHUNK_OVERLAP
@@ -132,7 +140,7 @@ def process_document(
                 zip(chunks, embeddings, strict=True)
             )
         ]
-        user_sb.table("document_chunks").insert(rows).execute()
+        _insert_chunks(user_sb, rows)
 
         user_sb.table("documents").update(
             {"status": "ready", "chunk_count": len(chunks), "error": None}
@@ -198,7 +206,7 @@ def process_document_incremental(
         blob = user_sb.storage.from_(settings.STORAGE_BUCKET).download(
             doc["storage_path"]
         )
-        text = blob.decode("utf-8", errors="replace")
+        text = extract_text(doc["storage_path"], blob)
 
         new_chunks = chunk_with_hashes(
             text, chunk_size=settings.CHUNK_SIZE, overlap=settings.CHUNK_OVERLAP
@@ -246,7 +254,7 @@ def process_document_incremental(
         user_sb.table("document_chunks").delete().eq(
             "document_id", doc_id_str
         ).execute()
-        user_sb.table("document_chunks").insert(rows).execute()
+        _insert_chunks(user_sb, rows)
 
         user_sb.table("documents").update(
             {"status": "ready", "chunk_count": len(rows), "error": None}
