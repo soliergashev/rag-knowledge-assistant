@@ -5,6 +5,7 @@ from openai import OpenAI
 from supabase import Client
 
 from app.services.embedding_service import embed_batch
+from app.services.rerank_service import rerank
 
 _MAX_CATEGORIES = 40
 
@@ -28,9 +29,11 @@ def search_documents(
     query: str,
     top_k: int,
     embedding_model: str,
+    candidates: int,
+    rerank_model: str,
     category: str | None = None,
 ) -> dict:
-    """Embed `query` and call the `search_document_chunks` RPC.
+    """Fetch the `candidates` most similar chunks and rerank them to `top_k`.
 
     Returns a dict with two parallel views of the hits:
       - `results`: full payload (incl. content) — handed to the model as the tool result.
@@ -44,7 +47,7 @@ def search_documents(
     def run(filter_jsonb: dict | None) -> list[dict]:
         params = {
             "query_embedding": embedding,
-            "match_count": top_k,
+            "match_count": max(candidates, top_k),
             "filter_jsonb": filter_jsonb,
         }
         return user_sb.rpc("search_document_chunks", params).execute().data or []
@@ -55,6 +58,11 @@ def search_documents(
     if filter_jsonb and not rows:
         rows = run(None)
         note = "No documents matched the filter, so all documents were searched."
+
+    best = rerank(
+        openai_client, query, [r["content"] for r in rows], top_k=top_k, model=rerank_model
+    )
+    rows = [rows[i] for i in best]
 
     results = [
         {

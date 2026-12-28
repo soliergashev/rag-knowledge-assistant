@@ -25,7 +25,7 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 ## How It Works
 
 1. **Ingest** — documents are split into overlapping chunks, embedded, and stored in pgvector.
-2. **Retrieve** — the user's query is embedded and matched against chunks by cosine similarity (top-k).
+2. **Retrieve** — the user's query is embedded and matched against chunks by cosine similarity, then a small model reranks the 20 closest and keeps the best 5.
 3. **Generate** — retrieved passages are fed to the LLM, which answers and cites its sources.
 
 ## Getting Started
@@ -69,13 +69,19 @@ cd backend && source venv/bin/activate && pytest
 
 ## Benchmark
 
-A draft [telecom retrieval benchmark](backend/benchmark) tests search on 42 questions about FCC consumer and carrier rules. Vector search finds the exact answer passage in its top 5 results for 86% of questions, compared with 74% for keyword search. These results are preliminary: the questions are awaiting expert review.
+A draft [telecom retrieval benchmark](backend/benchmark) tests search on 42 questions about FCC consumer and carrier rules. How often the exact answer passage is in the top 5 results:
+
+| Keyword (BM25) | Vector | Hybrid | Vector + reranking (used by the app) |
+|---|---|---|---|
+| 74% | 86% | 95% | **98%** |
+
+These results are preliminary: the set is small and the questions are awaiting expert review.
 
 ## Status and Roadmap
 
-Working today: chat, ingestion, vector retrieval with citations, category filtering, deduplication, and incremental re-ingestion.
+Working today: chat, ingestion, reranked retrieval with citations, category filtering, deduplication, and incremental re-ingestion.
 
-Planned: hybrid search with reranking, and a larger, expert-reviewed benchmark that also covers answer quality.
+Planned: a larger, expert-reviewed benchmark that also covers answer quality.
 
 ## License
 

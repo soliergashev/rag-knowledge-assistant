@@ -28,20 +28,27 @@ This is a research dataset, not legal advice.
 | BM25 | Before fix | 6,886 | 0.405 | 0.643 | 0.738 | 0.500 | 0.857 |
 | BM25 | Current | 484 | 0.429 | 0.738 | 0.857 | 0.563 | 0.976 |
 | Vector | Current | 484 | 0.667 | 0.857 | 0.952 | 0.758 | 0.976 |
+| Hybrid | Current | 484 | 0.667 | 0.952 | 0.976 | 0.774 | 0.976 |
+| **Vector + rerank** (used by the app) | Current | 484 | **0.738** | **0.976** | **1.000** | **0.849** | **1.000** |
 
 The benchmark corpus exposed a chunking bug: a paragraph break early in a window
 advanced the splitter by one character, producing runs of near-identical chunks.
 Fixing it cut the number of chunks by 93%.
 
-Vector search runs as exact cosine similarity in memory, not through the app's
-approximate pgvector index. Hybrid and reranked results are not available yet.
+- **Hybrid** merges vector search and stemmed BM25 by reciprocal rank fusion.
+- **Vector + rerank** has `gpt-4o-mini` pick the best 5 of the 20 closest chunks. It
+  adds one model call, about 1 second per search. Adding hybrid candidates before
+  reranking did not improve results in testing.
+- Vector similarity is computed in memory here and in Postgres in the app; both are exact.
 
 **Metrics.** *Passage hit@k*: a chunk with the evidence quote is in the top k.
 *Section hit@k*: any chunk from the right section is in the top k. *MRR@10*: mean
 of 1/rank of the first correct passage.
 
 **Limits.** With 42 questions, one question moves a score by about 0.024, so small
-differences are not meaningful. Each question has one labeled section, so a valid
+differences are not meaningful. Reranked scores vary by about one question between
+runs, and the search designs were compared on this same set, so expect somewhat
+lower scores on new questions. Each question has one labeled section, so a valid
 answer elsewhere counts as a miss. These scores measure retrieval, not the
 quality of generated answers.
 
@@ -52,7 +59,10 @@ From `backend/`, with the virtual environment active:
 ```bash
 python -m benchmark.run_retrieval --retriever bm25
 python -m benchmark.run_retrieval --retriever bm25 --chunker legacy
-python -m benchmark.run_retrieval --retriever vector   # needs backend/.env; calls OpenAI
+# These need backend/.env and call OpenAI
+python -m benchmark.run_retrieval --retriever vector
+python -m benchmark.run_retrieval --retriever hybrid
+python -m benchmark.run_retrieval --retriever rerank
 ```
 
 Raw results, including per-question ranks, are written to `results/`. To rebuild

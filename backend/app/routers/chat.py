@@ -109,6 +109,8 @@ def send_message(
             query=args.get("query", ""),
             top_k=settings.RETRIEVAL_TOP_K,
             embedding_model=settings.EMBEDDING_MODEL,
+            candidates=settings.RERANK_CANDIDATES,
+            rerank_model=settings.RERANK_MODEL,
             category=args.get("category"),
         )
 

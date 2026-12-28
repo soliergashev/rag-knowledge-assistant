@@ -20,21 +20,20 @@ they can check.
 |------|-------------|
 | Accounts | Sign-up and sign-in; users can access only their own data |
 | Chat | Persistent threads, streamed responses |
-| Retrieval | The model decides when to search; vector search over document chunks |
+| Retrieval | The model decides when to search; vector search over document chunks, reranked by a small model |
 | Citations | Sources shown with each answer and saved with the message |
 | Ingestion | PDF, DOCX, HTML, Markdown, and text up to 5 MiB, chunked and embedded in the background |
 | Metadata | Summary, category, and tags per document; search can be limited to a category |
 | Deduplication | Re-uploading identical content creates no new document |
 | Incremental updates | Re-uploading a changed file embeds only the changed chunks |
 | Observability | Model and retrieval calls can be traced in LangSmith |
-| Benchmark (draft) | Reproducible keyword and vector search baselines on telecom questions |
+| Benchmark (draft) | Reproducible results for keyword, vector, hybrid, and reranked search |
 
 ## Planned
 
 | Area | Requirement |
 |------|-------------|
-| Benchmark | Expert-reviewed questions; hybrid, reranked, and answer-quality results |
-| Hybrid search | Combine keyword and vector search, then rerank |
+| Benchmark | Larger, expert-reviewed question set; answer-quality results |
 | Structured data | Read-only text-to-SQL over public telecom datasets |
 | Web search | Fallback when the documents do not contain the answer |
 | Sub-agents | Isolated analysis of full documents |

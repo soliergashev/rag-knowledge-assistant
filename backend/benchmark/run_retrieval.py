@@ -2,6 +2,8 @@
 
     python -m benchmark.run_retrieval --retriever bm25
     python -m benchmark.run_retrieval --retriever vector    # calls OpenAI
+    python -m benchmark.run_retrieval --retriever hybrid    # calls OpenAI
+    python -m benchmark.run_retrieval --retriever rerank    # calls OpenAI
 
 A chunk is relevant when it comes from the labeled section and contains the
 labeled evidence quote. Chunking and embeddings use the app's own code and
@@ -17,12 +19,18 @@ import math
 import re
 from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app.services.ingestion_service import chunk_text
 
 ROOT = Path(__file__).parent
 CHUNK_SIZE, OVERLAP, DEPTH = 1000, 200, 10
+STOPWORDS = frozenset(
+    "a an the is are was be of to in on for and or our we do does did how what when "
+    "which who can i my it that this with must have has long many much from by at as "
+    "if not".split()
+)
 
 Chunk = tuple[str, str]  # (section, text)
 Ranker = Callable[[str], list[int]]
@@ -75,8 +83,23 @@ def tokenize(text: str) -> list[str]:
     return re.findall(r"[a-z0-9*]+", text.lower())
 
 
-def bm25_ranker(chunks: list[Chunk], k1: float = 1.5, b: float = 0.75) -> Ranker:
-    counts = [Counter(tokenize(text)) for _, text in chunks]
+def stem_tokenize(text: str) -> list[str]:
+    """Drop common words and endings, roughly as Postgres full-text search does."""
+    return [
+        re.sub(r"(ing|ed|es|s)$", "", t) if len(t) > 4 else t
+        for t in tokenize(text)
+        if t not in STOPWORDS
+    ]
+
+
+def bm25_ranker(
+    chunks: list[Chunk],
+    k1: float = 1.5,
+    b: float = 0.75,
+    depth: int = DEPTH,
+    tokens: Callable[[str], list[str]] = tokenize,
+) -> Ranker:
+    counts = [Counter(tokens(text)) for _, text in chunks]
     lengths = [sum(c.values()) for c in counts]
     average = sum(lengths) / len(lengths)
     df = Counter(term for c in counts for term in c)
@@ -91,14 +114,14 @@ def bm25_ranker(chunks: list[Chunk], k1: float = 1.5, b: float = 0.75) -> Ranker
         return total
 
     def rank(query: str) -> list[int]:
-        terms = set(tokenize(query))
+        terms = set(tokens(query))
         scores = [score(terms, i) for i in range(len(chunks))]
-        return sorted(range(len(chunks)), key=lambda i: -scores[i])[:DEPTH]
+        return sorted(range(len(chunks)), key=lambda i: -scores[i])[:depth]
 
     return rank
 
 
-def vector_ranker(chunks: list[Chunk]) -> Ranker:
+def vector_ranker(chunks: list[Chunk], depth: int = DEPTH) -> Ranker:
     from app.config import get_settings
     from app.services.embedding_service import embed_batch
     from app.tracing import get_openai_client
@@ -118,9 +141,58 @@ def vector_ranker(chunks: list[Chunk]) -> Ranker:
     def rank(query: str) -> list[int]:
         [q] = embed([query])
         scores = [sum(a * b for a, b in zip(q, v, strict=True)) for v in index]
-        return sorted(range(len(chunks)), key=lambda i: -scores[i])[:DEPTH]
+        return sorted(range(len(chunks)), key=lambda i: -scores[i])[:depth]
 
     return rank
+
+
+def hybrid_ranker(chunks: list[Chunk], k: int = 60) -> Ranker:
+    """Reciprocal rank fusion of vector search and stemmed BM25, equal weights."""
+    rankers = [
+        vector_ranker(chunks, depth=50),
+        bm25_ranker(chunks, depth=50, tokens=stem_tokenize),
+    ]
+
+    def rank(query: str) -> list[int]:
+        scores: Counter[int] = Counter()
+        for ranker in rankers:
+            for position, i in enumerate(ranker(query), start=1):
+                scores[i] += 1 / (k + position)
+        return [i for i, _ in scores.most_common(DEPTH)]
+
+    return rank
+
+
+def rerank_ranker(chunks: list[Chunk]) -> Ranker:
+    """The app's pipeline: vector candidates, reranked by a model."""
+    from app.config import get_settings
+    from app.services.rerank_service import rerank
+    from app.tracing import get_openai_client
+
+    settings = get_settings()
+    candidates = vector_ranker(chunks, depth=settings.RERANK_CANDIDATES)
+
+    def rank(query: str) -> list[int]:
+        found = candidates(query)
+        best = rerank(
+            get_openai_client(),
+            query,
+            [chunks[i][1] for i in found],
+            top_k=settings.RETRIEVAL_TOP_K,
+            model=settings.RERANK_MODEL,
+        )
+        top = [found[j] for j in best]
+        return (top + [i for i in found if i not in top])[:DEPTH]
+
+    return rank
+
+
+RETRIEVERS = {
+    "bm25": bm25_ranker,
+    "vector": vector_ranker,
+    "hybrid": hybrid_ranker,
+    "rerank": rerank_ranker,
+}
 
 
 def evaluate(chunks: list[Chunk], questions: list[dict], rank: Ranker) -> dict:
@@ -161,13 +233,17 @@ def evaluate(chunks: list[Chunk], questions: list[dict], rank: Ranker) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--retriever", choices=["bm25", "vector"], required=True)
+    parser.add_argument("--retriever", choices=list(RETRIEVERS), required=True)
     parser.add_argument("--chunker", choices=list(CHUNKERS), default="current")
     args = parser.parse_args()
 
     chunks, questions = load_chunks(args.chunker), load_questions()
-    ranker = bm25_ranker if args.retriever == "bm25" else vector_ranker
-    result = evaluate(chunks, questions, ranker(chunks))
+    ranker = RETRIEVERS[args.retriever](chunks)
+    # Rank in parallel: each question is independent and mostly waits on the API.
+    texts = [q["question"] for q in questions if q["answerable"]]
+    with ThreadPoolExecutor(6) as pool:
+        ranked = dict(zip(texts, pool.map(ranker, texts), strict=True))
+    result = evaluate(chunks, questions, ranked.__getitem__)
     report = {
         "retriever": args.retriever,
         "chunker": args.chunker,
@@ -180,10 +256,12 @@ def main() -> None:
         ).hexdigest(),
         **result,
     }
-    if args.retriever == "vector":
+    if args.retriever != "bm25":
         from app.config import get_settings
 
         report["embedding_model"] = get_settings().EMBEDDING_MODEL
+        if args.retriever == "rerank":
+            report["rerank_model"] = get_settings().RERANK_MODEL
 
     out = ROOT / "results" / f"{args.retriever}-{args.chunker}.json"
     out.parent.mkdir(exist_ok=True)

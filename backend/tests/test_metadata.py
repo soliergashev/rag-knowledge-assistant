@@ -64,7 +64,8 @@ class _Rpc:
 def _search(monkeypatch, sb: _Rpc, **filters) -> dict:
     monkeypatch.setattr(retrieval_service, "embed_batch", lambda *_: [[0.0]])
     return retrieval_service.search_documents(
-        user_sb=sb, openai_client=None, query="q", top_k=5, embedding_model="m", **filters
+        user_sb=sb, openai_client=None, query="q", top_k=5, embedding_model="m",
+        candidates=20, rerank_model="m", **filters
     )
 
 

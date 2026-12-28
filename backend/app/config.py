@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     CHUNK_SIZE: int = 1000
     CHUNK_OVERLAP: int = 200
     RETRIEVAL_TOP_K: int = 5
+    # Chunks fetched for reranking. Set to RETRIEVAL_TOP_K to turn reranking off.
+    RERANK_CANDIDATES: int = 20
+    RERANK_MODEL: str = "gpt-4o-mini"
 
     STORAGE_BUCKET: str = "documents"
     MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024  # 5 MiB
