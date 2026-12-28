@@ -29,6 +29,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
 
+_COLUMNS = (
+    "id, filename, byte_size, status, error, chunk_count, metadata, created_at, updated_at"
+)
 _UNSAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._-]")
 
 
@@ -73,9 +76,7 @@ async def upload_document(
     content_hash = compute_content_hash(body)
     existing = (
         user_sb.table("documents")
-        .select(
-            "id, filename, byte_size, status, error, chunk_count, created_at, updated_at"
-        )
+        .select(_COLUMNS)
         .eq("content_hash", content_hash)
         .limit(1)
         .execute()
@@ -134,9 +135,7 @@ async def upload_document(
 
         refreshed = (
             user_sb.table("documents")
-            .select(
-                "id, filename, byte_size, status, error, chunk_count, created_at, updated_at"
-            )
+            .select(_COLUMNS)
             .eq("id", str(document_id))
             .single()
             .execute()
@@ -202,9 +201,7 @@ def list_documents(
 ) -> list[DocumentOut]:
     res = (
         user_sb.table("documents")
-        .select(
-            "id, filename, byte_size, status, error, chunk_count, created_at, updated_at"
-        )
+        .select(_COLUMNS)
         .order("created_at", desc=True)
         .execute()
     )

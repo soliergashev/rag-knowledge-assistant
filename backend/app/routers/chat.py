@@ -22,27 +22,50 @@ router = APIRouter(prefix="/api/threads", tags=["chat"])
 
 _DEFAULT_TITLE = "New chat"
 
-SEARCH_TOOL: dict = {
-    "type": "function",
-    "function": {
-        "name": "search_documents",
-        "description": (
-            "Search the user's uploaded documents for passages relevant to a query. "
-            "Use this whenever the user asks about their materials, files, notes, or "
-            "anything that might be in their knowledge base."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "A focused search query, ideally rephrased from the user's message for retrieval.",
-                }
+
+def build_search_tool(categories: list[str]) -> dict:
+    """Search tool schema, offering only categories the user's library has.
+
+    Tags are deliberately not offered: in testing, the model added tag filters
+    nobody asked for, which can hide relevant documents.
+    """
+    description = (
+        "Search the user's uploaded documents for passages relevant to a query. "
+        "Use this whenever the user asks about their materials, files, notes, or "
+        "anything that might be in their knowledge base."
+    )
+    properties: dict = {
+        "query": {
+            "type": "string",
+            "description": "A focused search query, ideally rephrased from the user's message for retrieval.",
+        }
+    }
+    if categories:
+        properties["category"] = {
+            "type": "string",
+            "enum": categories,
+            "description": (
+                "Only search documents of this kind. Set it when the user mentions "
+                "this kind of document."
+            ),
+        }
+        description += (
+            " When the user names a kind of document that matches a category, such as "
+            "'my invoice' or 'our policy', always set `category`. Omit it when the "
+            "user names a specific file or no kind of document."
+        )
+    return {
+        "type": "function",
+        "function": {
+            "name": "search_documents",
+            "description": description,
+            "parameters": {
+                "type": "object",
+                "properties": properties,
+                "required": ["query"],
             },
-            "required": ["query"],
         },
-    },
-}
+    }
 
 
 def _sse_event(payload: dict) -> bytes:
@@ -72,6 +95,7 @@ def send_message(
     thread = thread_service.get_thread(user_sb, thread_id)
     settings = get_settings()
     history = _load_history(user_sb, thread_id)
+    search_tool = build_search_tool(retrieval_service.list_categories(user_sb))
 
     # Persist the user message immediately so it survives a dropped connection.
     user_sb.table("messages").insert(
@@ -85,6 +109,7 @@ def send_message(
             query=args.get("query", ""),
             top_k=settings.RETRIEVAL_TOP_K,
             embedding_model=settings.EMBEDDING_MODEL,
+            category=args.get("category"),
         )
 
     def event_stream() -> Iterator[bytes]:
@@ -95,7 +120,7 @@ def send_message(
             history=history,
             user_input=body.content,
             model=settings.CHAT_MODEL,
-            tools=[SEARCH_TOOL],
+            tools=[search_tool],
             tool_dispatch={"search_documents": _dispatch_search},
             max_tool_turns=settings.MAX_TOOL_TURNS,
         ):

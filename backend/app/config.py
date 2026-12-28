@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     CHAT_MODEL: str = "openai/gpt-4o-mini"
     MAX_TOOL_TURNS: int = 3
 
+    METADATA_MODEL: str = "gpt-4o-mini"
+
     EMBEDDING_MODEL: str = "text-embedding-3-small"
     EMBEDDING_DIM: int = 1536
     CHUNK_SIZE: int = 1000

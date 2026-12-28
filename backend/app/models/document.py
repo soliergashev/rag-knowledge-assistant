@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class DocumentStatus(str, Enum):
@@ -22,6 +22,7 @@ class Document(BaseModel):
     status: DocumentStatus
     error: str | None = None
     chunk_count: int = 0
+    metadata: dict = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
 
@@ -33,5 +34,6 @@ class DocumentOut(BaseModel):
     status: DocumentStatus
     error: str | None = None
     chunk_count: int = 0
+    metadata: dict = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime

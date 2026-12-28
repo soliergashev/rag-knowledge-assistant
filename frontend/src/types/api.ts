@@ -10,6 +10,7 @@ export interface Source {
   document_name: string;
   chunk_index: number;
   score: number;
+  category?: string | null;
 }
 
 export interface Message {
@@ -34,6 +35,11 @@ export interface DocumentOut {
   status: DocumentStatus;
   error: string | null;
   chunk_count: number;
+  metadata?: {
+    summary?: string;
+    category?: string;
+    tags?: string[];
+  };
   created_at: string;
   updated_at: string;
 }

@@ -17,7 +17,7 @@ from app.models.chat import CurrentUser
 from app.routers import chat
 
 THREAD_ID = str(uuid4())
-SOURCE = {"document_id": "d1", "document_name": "a.md", "chunk_index": 2, "score": 0.9}
+SOURCE = {"document_id": "d1", "document_name": "a.md", "chunk_index": 2, "score": 0.9, "category": "article"}
 
 
 class _Query:
@@ -57,7 +57,7 @@ class _FakeSupabase:
             "created_at": now,
             "updated_at": now,
         }
-        self.rows: dict[str, list[dict]] = {"threads": [thread], "messages": []}
+        self.rows: dict[str, list[dict]] = {"threads": [thread], "messages": [], "documents": []}
 
     def table(self, name: str) -> _Query:
         return _Query(self, name)

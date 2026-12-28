@@ -7,6 +7,7 @@ from app.config import get_settings
 from app.db.supabase_client import get_user_supabase
 from app.services.embedding_service import embed_batch
 from app.services.hashing_service import compute_content_hash
+from app.services.metadata_service import metadata_or_empty
 from app.tracing import get_openai_client
 
 logger = logging.getLogger(__name__)
@@ -110,9 +111,10 @@ def process_document(
         if not chunks:
             raise ValueError("document produced zero chunks")
 
-        user_sb.table("documents").update({"status": "embedding"}).eq(
-            "id", doc_id_str
-        ).execute()
+        metadata = metadata_or_empty(openai_client, text, model=settings.METADATA_MODEL)
+        user_sb.table("documents").update(
+            {"status": "embedding", "metadata": metadata}
+        ).eq("id", doc_id_str).execute()
 
         contents = [c for c, _ in chunks]
         embeddings = embed_batch(openai_client, contents, settings.EMBEDDING_MODEL)
@@ -204,9 +206,10 @@ def process_document_incremental(
         if not new_chunks:
             raise ValueError("document produced zero chunks")
 
-        user_sb.table("documents").update({"status": "embedding"}).eq(
-            "id", doc_id_str
-        ).execute()
+        metadata = metadata_or_empty(openai_client, text, model=settings.METADATA_MODEL)
+        user_sb.table("documents").update(
+            {"status": "embedding", "metadata": metadata}
+        ).eq("id", doc_id_str).execute()
 
         # Partition: which new chunks need a fresh embedding vs which can
         # reuse one from the existing set.

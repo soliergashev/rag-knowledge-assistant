@@ -13,6 +13,7 @@ class Source(BaseModel):
     document_name: str
     chunk_index: int
     score: float
+    category: str | None = None
 
 
 class MessageOut(BaseModel):

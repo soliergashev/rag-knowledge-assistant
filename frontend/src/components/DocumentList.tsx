@@ -43,6 +43,7 @@ export function DocumentList({
             <th className="px-3 py-2">Filename</th>
             <th className="px-3 py-2">Size</th>
             <th className="px-3 py-2">Status</th>
+            <th className="px-3 py-2">Category</th>
             <th className="px-3 py-2">Chunks</th>
             <th className="px-3 py-2">Uploaded</th>
             <th className="px-3 py-2 text-right">Actions</th>
@@ -72,6 +73,18 @@ export function DocumentList({
                 </span>
                 {d.error && (
                   <div className="mt-1 text-xs text-red-600">{d.error}</div>
+                )}
+              </td>
+              <td className="px-3 py-2">
+                {d.metadata?.category && (
+                  <span
+                    className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
+                    title={[d.metadata.summary, d.metadata.tags?.join(', ')]
+                      .filter(Boolean)
+                      .join('\n\n')}
+                  >
+                    {d.metadata.category}
+                  </span>
                 )}
               </td>
               <td className="px-3 py-2 text-slate-600">{d.chunk_count}</td>

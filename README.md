@@ -7,6 +7,7 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 - **Agentic retrieval** — the LLM decides when to search your documents via tool calling, rather than retrieving blindly on every message.
 - **Chat** — threaded conversations with token-by-token streaming over SSE.
 - **Document ingestion** — drag-and-drop upload, background chunking + embedding, live processing status.
+- **Document labels and filters** — each document gets a summary, category, and tags; the assistant can limit a search to one category.
 - **Smart re-ingestion** — content-hash deduplication and incremental updates that only re-embed changed chunks.
 - **Multi-tenant security** — Postgres Row-Level Security so users only ever see their own data.
 - **Observability** — every LLM and retrieval call traced in LangSmith.
@@ -18,7 +19,7 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 | Frontend | React, TypeScript, Tailwind, shadcn/ui, Vite |
 | Backend | Python, FastAPI |
 | Database | Supabase (Postgres + pgvector + Auth + Storage) |
-| AI Models | OpenAI (embeddings), OpenRouter (chat) |
+| AI Models | OpenAI (embeddings, document labels), OpenRouter (chat) |
 | Observability | LangSmith |
 
 ## How It Works
@@ -72,9 +73,9 @@ A draft [telecom retrieval benchmark](backend/benchmark) tests search on 42 ques
 
 ## Status and Roadmap
 
-Working today: chat, ingestion, vector retrieval with citations, deduplication, and incremental re-ingestion.
+Working today: chat, ingestion, vector retrieval with citations, category filtering, deduplication, and incremental re-ingestion.
 
-Planned: metadata filtering, PDF/DOCX/HTML support, hybrid search with reranking, and a larger, expert-reviewed benchmark that also covers answer quality.
+Planned: PDF/DOCX/HTML support, hybrid search with reranking, and a larger, expert-reviewed benchmark that also covers answer quality.
 
 ## License
 
