@@ -20,6 +20,13 @@ def test_every_evidence_quote_is_in_a_chunk_of_its_section() -> None:
             assert any(s == q["section"] and q["evidence"] in t for s, t in chunks), q["id"]
 
 
+def test_evidence_quotes_are_unambiguous() -> None:
+    for q in load_questions():
+        if q["answerable"]:
+            path = ROOT / "corpus" / f"47-cfr-{q['section']}.md"
+            assert path.read_text(encoding="utf-8").count(q["evidence"]) == 1, q["id"]
+
+
 def test_question_ids_are_unique() -> None:
     ids = [q["id"] for q in load_questions()]
     assert len(ids) == len(set(ids))

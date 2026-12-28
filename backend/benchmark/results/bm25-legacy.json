@@ -5,7 +5,7 @@
   "overlap": 200,
   "chunks": 6886,
   "questions_scored": 42,
-  "questions_sha256": "ced277e92c8c0233f49078b4dc628211a814a5c8e4adf0cfcb63c7201b68101f",
+  "questions_sha256": "0b9ff4f9d4a8047513743da3e2614fe2c388da243a8a03432e6906ad62f02d33",
   "metrics": {
     "passage_hit@1": 0.405,
     "passage_hit@5": 0.643,
