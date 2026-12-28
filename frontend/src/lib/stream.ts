@@ -3,7 +3,8 @@ import type { Source } from '../types/api';
 export type StreamEvent =
   | { type: 'delta'; content: string }
   | { type: 'tool_start'; tool: string }
-  | { type: 'tool_end'; tool: string; sources?: Source[] }
+  | { type: 'tool_end'; tool: string }
+  | { type: 'sources'; sources: Source[] }
   | { type: 'title'; title: string }
   | { type: 'done'; response_id: string }
   | { type: 'error'; message: string };

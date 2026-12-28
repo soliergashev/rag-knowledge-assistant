@@ -8,14 +8,17 @@ export function Citations({ sources }: { sources?: Source[] }) {
         <span
           key={`${s.document_id}-${s.chunk_index}-${i}`}
           className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
-          title={`${s.document_name} chunk #${s.chunk_index} · ${(s.score * 100).toFixed(0)}% match`}
+          title={`${s.document_name}, part ${s.chunk_index} · text similarity ${s.score.toFixed(2)}`}
         >
+          {s.number != null && (
+            <span className="font-medium text-slate-900">[{s.number}]</span>
+          )}
           {s.category && (
             <span className="text-[10px] uppercase text-slate-500">
               {s.category}
             </span>
           )}
-          📄 {s.document_name} #{s.chunk_index} · {(s.score * 100).toFixed(0)}%
+          📄 {s.document_name} #{s.chunk_index}
         </span>
       ))}
     </div>

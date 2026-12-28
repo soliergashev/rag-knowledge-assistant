@@ -72,20 +72,16 @@ export function useChat({ threadId, onTitle }: UseChatOptions) {
               break;
             case 'tool_end':
               setActiveTool(null);
-              if (event.sources && event.sources.length > 0) {
-                const incoming = event.sources;
-                setMessages((prev) => {
-                  const next = [...prev];
-                  const last = next[next.length - 1];
-                  if (last && last.role === 'assistant') {
-                    next[next.length - 1] = {
-                      ...last,
-                      sources: [...(last.sources ?? []), ...incoming],
-                    };
-                  }
-                  return next;
-                });
-              }
+              break;
+            case 'sources':
+              setMessages((prev) => {
+                const next = [...prev];
+                const last = next[next.length - 1];
+                if (last && last.role === 'assistant') {
+                  next[next.length - 1] = { ...last, sources: event.sources };
+                }
+                return next;
+              });
               break;
             case 'title':
               onTitle?.(threadId, event.title);

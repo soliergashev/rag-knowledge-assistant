@@ -35,10 +35,6 @@ def search_documents(
 ) -> dict:
     """Fetch the `candidates` most similar chunks and rerank them to `top_k`.
 
-    Returns a dict with two parallel views of the hits:
-      - `results`: full payload (incl. content) — handed to the model as the tool result.
-      - `sources`: same minus `content` — surfaced to the SSE client for citations.
-
     If a filter matches nothing, the search is repeated without it and `note`
     tells the model so.
     """
@@ -75,8 +71,7 @@ def search_documents(
         }
         for r in rows
     ]
-    sources = [{k: v for k, v in r.items() if k != "content"} for r in results]
-    output: dict = {"results": results, "sources": sources}
+    output: dict = {"results": results}
     if note:
         output["note"] = note
     return output

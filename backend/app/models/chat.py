@@ -14,6 +14,7 @@ class Source(BaseModel):
     chunk_index: int
     score: float
     category: str | None = None
+    number: int | None = None
 
 
 class MessageOut(BaseModel):

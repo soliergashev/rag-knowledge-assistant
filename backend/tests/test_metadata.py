@@ -73,7 +73,7 @@ def test_matching_filter_is_applied(monkeypatch) -> None:
     sb = _Rpc("policy")
     out = _search(monkeypatch, sb, category="policy")
     assert sb.filters == [{"category": "policy"}]
-    assert out["sources"][0]["category"] == "policy"
+    assert out["results"][0]["category"] == "policy"
     assert "note" not in out
 
 

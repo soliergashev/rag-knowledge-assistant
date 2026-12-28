@@ -1,5 +1,6 @@
 """Citations are stored with the assistant message and returned with history."""
 
+import json
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -15,6 +16,7 @@ from app.deps import (
 from app.main import app
 from app.models.chat import CurrentUser
 from app.routers import chat
+from app.services.citation_service import strip_markers
 
 THREAD_ID = str(uuid4())
 SOURCE = {"document_id": "d1", "document_name": "a.md", "chunk_index": 2, "score": 0.9, "category": "article"}
@@ -78,36 +80,53 @@ def client():
     app.dependency_overrides.clear()
 
 
-def _send_then_reload(client, monkeypatch, events: list[dict]) -> list[dict]:
-    monkeypatch.setattr(chat, "stream_chat", lambda *a, **k: iter(events))
+def _passage(chunk_index: int) -> dict:
+    return {**SOURCE, "chunk_index": chunk_index, "content": f"text {chunk_index}"}
+
+
+def _send_then_reload(client, monkeypatch, searches: list[list[int]], answer: str):
+    """Run `searches` (chunk indexes found by each), answer, then reload history."""
+    found = iter(searches)
+    monkeypatch.setattr(
+        chat.retrieval_service,
+        "search_documents",
+        lambda **_: {"results": [_passage(i) for i in next(found)]},
+    )
+    shown: list[dict] = []
+
+    def stream(*_, tool_dispatch, **__):
+        for _search in searches:
+            shown.extend(tool_dispatch["search_documents"]({"query": "q"})["results"])
+        yield {"type": "final", "assistant_text": answer}
+        yield {"type": "done"}
+
+    monkeypatch.setattr(chat, "stream_chat", stream)
     url = f"/api/threads/{THREAD_ID}/messages"
-    assert client.post(url, json={"content": "hi"}).status_code == 200
-    r = client.get(url)
-    assert r.status_code == 200
-    return r.json()
+    sent = client.post(url, json={"content": "hi"})
+    assert sent.status_code == 200
+    events = [json.loads(line[6:]) for line in sent.text.splitlines() if line]
+    streamed = next(e["sources"] for e in events if e["type"] == "sources")
+    _, assistant = client.get(url).json()
+    assert assistant["sources"] == streamed
+    return assistant["sources"], shown
 
 
-def test_sources_from_every_search_survive_reload(client, monkeypatch) -> None:
-    second = {**SOURCE, "chunk_index": 5}
-    user, assistant = _send_then_reload(
-        client,
-        monkeypatch,
-        [
-            {"type": "tool_end", "tool": "search_documents", "sources": [SOURCE]},
-            {"type": "tool_end", "tool": "search_documents", "sources": [second]},
-            {"type": "final", "assistant_text": "answer"},
-            {"type": "done"},
-        ],
+def test_only_cited_sources_are_shown_and_survive_reload(client, monkeypatch) -> None:
+    sources, shown = _send_then_reload(
+        client, monkeypatch, [[2, 5], [5, 8]], "A fact [3]. Another [1, 3]. Bad [9]."
     )
-    assert user["sources"] == []
-    assert assistant["content"] == "answer"
-    assert assistant["sources"] == [SOURCE, second]
+    # Chunk 5 was found twice and keeps one number.
+    assert [r["number"] for r in shown] == [1, 2, 2, 3]
+    assert sources == [
+        {**SOURCE, "chunk_index": 8, "number": 3},
+        {**SOURCE, "chunk_index": 2, "number": 1},
+    ]
 
 
-def test_answer_without_search_has_no_sources(client, monkeypatch) -> None:
-    _, assistant = _send_then_reload(
-        client,
-        monkeypatch,
-        [{"type": "final", "assistant_text": "hello"}, {"type": "done"}],
-    )
-    assert assistant["sources"] == []
+def test_answer_that_cites_nothing_has_no_sources(client, monkeypatch) -> None:
+    sources, _ = _send_then_reload(client, monkeypatch, [[2]], "I could not find it.")
+    assert sources == []
+
+
+def test_old_markers_are_hidden_from_the_model() -> None:
+    assert strip_markers("Due in 30 days [1]. See [2, 3] too.") == "Due in 30 days. See too."

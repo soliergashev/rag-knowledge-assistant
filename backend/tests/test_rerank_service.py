@@ -61,4 +61,4 @@ def test_search_fetches_candidates_and_returns_reranked_top_k(monkeypatch) -> No
         top_k=3, embedding_model="m", candidates=20, rerank_model="m",
     )  # fmt: skip
     assert asked["match_count"] == 20
-    assert [s["chunk_index"] for s in out["sources"]] == [7, 2, 0]
+    assert [s["chunk_index"] for s in out["results"]] == [7, 2, 0]

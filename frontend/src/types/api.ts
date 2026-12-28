@@ -11,6 +11,7 @@ export interface Source {
   chunk_index: number;
   score: number;
   category?: string | null;
+  number?: number | null;
 }
 
 export interface Message {

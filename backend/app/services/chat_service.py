@@ -13,11 +13,13 @@ SYSTEM_PROMPT = (
     "documents, notes, or knowledge base, use the search_documents tool to find "
     "relevant passages before answering. Search again for every such question, even if "
     "the conversation already contains the answer: sources are shown to the user only "
-    "for searches made in the current turn. Cite document names when you use retrieved "
-    "content. Search results can be off topic. Use a passage only if it is about the same "
-    "thing the user asked about; matching words such as 'response time' are not enough. "
+    "for searches made in the current turn. Every search result has a number. After "
+    "each statement that comes from a result, put that number in square brackets, like "
+    "[2], and cite only results that support the statement. Search results can be off "
+    "topic. Use a passage only if it is about the same thing the user asked about; "
+    "matching words such as 'response time' are not enough. "
     "If no passage answers the question, say that you could not find it in the documents, "
-    "and do not offer a loosely related rule as the answer."
+    "and do not offer a loosely related rule as the answer or cite any result."
 )
 
 
@@ -37,7 +39,7 @@ def stream_chat(
     Yields normalized events:
       - {"type": "delta", "content": str}              text deltas
       - {"type": "tool_start", "tool": str}            before tool execution
-      - {"type": "tool_end", "tool": str, "sources": list}   after tool execution
+      - {"type": "tool_end", "tool": str, }   after tool execution
       - {"type": "final", "assistant_text": str}       the full assistant text (router-only)
       - {"type": "done"}                               terminal success
       - {"type": "error", "message": str}              terminal failure
@@ -120,7 +122,6 @@ def stream_chat(
                     handler = tool_dispatch.get(name)
                     if handler is None:
                         result: dict = {"error": f"unknown tool: {name}"}
-                        sources: list = []
                     else:
                         try:
                             args = json.loads(call["arguments"] or "{}")
@@ -131,8 +132,7 @@ def stream_chat(
                         except Exception as e:
                             logger.exception("tool %s raised", name)
                             result = {"error": str(e)}
-                        sources = result.get("sources", []) if isinstance(result, dict) else []
-                    yield {"type": "tool_end", "tool": name, "sources": sources}
+                    yield {"type": "tool_end", "tool": name}
                     messages.append(
                         {
                             "role": "tool",

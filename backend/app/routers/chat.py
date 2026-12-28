@@ -17,6 +17,7 @@ from app.deps import (
 from app.models.chat import CurrentUser, SendMessageRequest
 from app.services import retrieval_service, thread_service
 from app.services.chat_service import stream_chat
+from app.services.citation_service import Citations, strip_markers
 
 router = APIRouter(prefix="/api/threads", tags=["chat"])
 
@@ -80,7 +81,13 @@ def _load_history(user_sb: Client, thread_id: UUID) -> list[dict]:
         .order("created_at")
         .execute()
     )
-    return [{"role": r["role"], "content": r["content"]} for r in (res.data or [])]
+    return [
+        {
+            "role": r["role"],
+            "content": strip_markers(r["content"]) if r["role"] == "assistant" else r["content"],
+        }
+        for r in (res.data or [])
+    ]
 
 
 @router.post("/{thread_id}/messages")
@@ -102,8 +109,10 @@ def send_message(
         {"thread_id": str(thread_id), "role": "user", "content": body.content}
     ).execute()
 
+    citations = Citations()
+
     def _dispatch_search(args: dict) -> dict:
-        return retrieval_service.search_documents(
+        output = retrieval_service.search_documents(
             user_sb=user_sb,
             openai_client=embeddings_client,
             query=args.get("query", ""),
@@ -113,6 +122,16 @@ def send_message(
             rerank_model=settings.RERANK_MODEL,
             category=args.get("category"),
         )
+        results = [
+            {
+                "number": citations.add(r),
+                "document_name": r["document_name"],
+                "category": r["category"],
+                "content": r["content"],
+            }
+            for r in output["results"]
+        ]
+        return {**output, "results": results}
 
     def event_stream() -> Iterator[bytes]:
         assistant_text = ""
@@ -128,9 +147,9 @@ def send_message(
         ):
             if event["type"] == "final":
                 assistant_text = event["assistant_text"]
+                sources = citations.used_in(assistant_text)
+                yield _sse_event({"type": "sources", "sources": sources})
                 continue
-            if event["type"] == "tool_end":
-                sources.extend(event["sources"])
             yield _sse_event(event)
 
         if assistant_text:
