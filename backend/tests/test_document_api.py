@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.main import app
 from app.services import workspace_documents
+from app.services.document_service import clean_filename
 from app.services.hashing_service import compute_content_hash
 from app.services.rate_limiter import RateLimiter
 from app.services.workspace_service import create_api_key, hash_secret
@@ -159,7 +160,7 @@ def test_from_the_first_upload_to_deletion(client, library):
     doc = first.json()["id"]
     [row] = library.rows
     assert row["workspace_id"] == OURS and row["user_id"] is None
-    assert row["storage_path"] == f"{OURS}/{doc}/a.txt"
+    assert row["storage_path"] == f"{OURS}/{doc}/document.txt"
 
     assert (send(client).json()["result"], library.changes) == ("unchanged", 1)
     changed = send(client, body=b"newer").json()
@@ -260,9 +261,9 @@ def test_a_failed_document_can_be_sent_again(client, library):
     [
         ("a.exe", b"x", "invalid_file"),
         ("a.txt", b"", "invalid_file"),
-        ("тариф.txt", b"x", "invalid_file"),
         ("a/b.txt", b"x", "invalid_file"),
-        ("a(1).txt", b"x", "invalid_file"),
+        ("a\\b.txt", b"x", "invalid_file"),
+        ("a" * 200 + ".txt", b"x", "invalid_file"),
     ],
 )
 def test_unusable_files_are_refused(client, library, name, body, code):
@@ -276,9 +277,23 @@ def test_a_file_that_is_too_large_is_refused(client, library, monkeypatch):
     assert error(send(client, body=b"1234")) == (400, "invalid_file")
 
 
-def test_spaces_in_a_name_become_underscores(client):
-    assert send(client, "refund policy.txt").json()["filename"] == "refund_policy.txt"
-    assert send(client, "refund policy.txt", b"newer").json()["result"] == "updated"
+def test_different_names_are_different_documents(client, library):
+    names = ["тариф.txt", "абвгд.txt", "a b.txt", "a_b.txt", "a(1).txt", "a[1].txt", "資料.txt", "a&#%.txt"]
+    sent = [send(client, name, name.encode()).json() for name in names]
+    assert [d["filename"] for d in sent] == names
+    assert {d["result"] for d in sent} == {"created"}
+    assert len(library.files) == len(names)
+    assert all(path.isascii() and path.endswith("/document.txt") for path in library.files)
+    assert send(client, "тариф.txt", b"newer").json()["id"] == sent[0]["id"]
+
+
+def test_a_mac_and_other_systems_send_the_same_name(client):
+    assert send(client, "cafe\u0301.txt").json()["filename"] == "caf\u00e9.txt"
+    assert send(client, "caf\u00e9.txt", b"newer").json()["result"] == "updated"
+
+
+def test_invisible_characters_are_not_part_of_a_name():
+    assert clean_filename("folder/a\u202f1\u202e\x00\n.txt ") == "a 1 .txt"
 
 
 def test_invalid_requests_have_the_same_format(client):

@@ -16,7 +16,7 @@ from app.deps import get_current_user, get_membership, get_user_supabase_dep
 from app.models.chat import CurrentUser
 from app.models.document import DocumentOut, DocumentPreview, DocumentStatus, DownloadLink
 from app.models.workspace import Membership
-from app.services.document_service import read_upload, remove_file, safe_filename, save_document
+from app.services.document_service import clean_filename, read_upload, remove_file, save_document
 from app.services.embedding_service import get_embedder
 from app.services.parsing_service import extract_text
 from app.services.processing_queue import wake_workers
@@ -87,7 +87,7 @@ def upload_document(
         user_sb,
         workspace_id=membership.id,
         uploader=user.id,
-        filename=safe_filename(file.filename or ""),
+        filename=clean_filename(file.filename or ""),
         body=read_upload(file),
         content_type=file.content_type,
         may_replace=lambda d: _can_manage(membership, user, d),

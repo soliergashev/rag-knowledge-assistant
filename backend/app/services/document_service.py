@@ -6,7 +6,7 @@ apply to, or the one of `workspace_documents`. Every query names the workspace.
 
 import logging
 import os
-import re
+import unicodedata
 from collections.abc import Callable
 from typing import Literal
 from uuid import UUID, uuid4
@@ -29,18 +29,29 @@ _NAME_TAKEN = (
 )
 _CHANGED_MEANWHILE = "This document was just uploaded by someone else. Refresh the library."
 _UNIQUE_VIOLATION = "23505"
-_UNSAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._-]")
+_MAX_FILENAME_CHARS = 200
 
 
-def safe_filename(name: str) -> str:
-    base = os.path.basename(name or "").strip() or "upload"
-    return _UNSAFE_FILENAME_RE.sub("_", base)
+def clean_filename(name: str) -> str:
+    """The name as people see it. It identifies the document, so different names must
+    stay different: only invisible characters are removed."""
+    # A Mac sends "é" as two characters, other systems as one.
+    name = unicodedata.normalize("NFC", os.path.basename(name))
+    name = "".join(" " if c.isspace() else c for c in name)
+    name = "".join(c for c in name if c.isprintable()).strip()
+    if len(name) > _MAX_FILENAME_CHARS:
+        raise HTTPException(400, f"The file name is longer than {_MAX_FILENAME_CHARS} characters.")
+    return name
+
+
+def _extension(filename: str) -> str:
+    return os.path.splitext(filename)[1].lower()
 
 
 def read_upload(file: UploadFile) -> bytes:
     """The content of the file, if its type and size are allowed."""
     settings = get_settings()
-    ext = os.path.splitext(safe_filename(file.filename or ""))[1].lower()
+    ext = _extension(clean_filename(file.filename or ""))
     if ext not in settings.ALLOWED_EXTENSIONS:
         raise HTTPException(
             400, f"unsupported file type {ext!r}; allowed: {settings.ALLOWED_EXTENSIONS}"
@@ -103,7 +114,12 @@ def save_document(
             raise HTTPException(403, f"This workspace already has {max_documents} documents.")
 
     document_id = existing[0]["id"] if existing else str(uuid4())
-    path = existing[0]["storage_path"] if existing else f"{workspace_id}/{document_id}/{filename}"
+    # Not under its own name: storage does not allow every character.
+    path = (
+        existing[0]["storage_path"]
+        if existing
+        else f"{workspace_id}/{document_id}/document{_extension(filename)}"
+    )
     bucket = sb.storage.from_(get_settings().STORAGE_BUCKET)
     if existing:
         # Remove and upload: signed-in users have no right to overwrite a file.

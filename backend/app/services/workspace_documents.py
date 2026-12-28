@@ -14,7 +14,7 @@ from supabase import Client
 from app.config import get_settings
 from app.db.supabase_client import get_service_supabase
 from app.models.document_api import STORED_STATUSES, ApiDocument, ApiDocumentPage, ApiStatus, ApiUpload
-from app.services.document_service import read_upload, remove_file, safe_filename, save_document
+from app.services.document_service import clean_filename, read_upload, remove_file, save_document
 from app.services.workspace_service import API_KEY_PREFIX, hash_secret
 
 _KEY_RE = re.compile(re.escape(API_KEY_PREFIX) + r"[A-Za-z0-9_-]{43}")
@@ -88,14 +88,7 @@ def open_workspace(key: str) -> WorkspaceDocuments | None:
 
 
 def _filename(name: str) -> str:
-    """Spaces become underscores, as in the interface. Other characters are refused:
-    replacing them could make two different names equal, and one file would silently
-    overwrite the other."""
-    wanted = name.replace(" ", "_")
-    if not wanted or safe_filename(wanted) != wanted:
-        raise HTTPException(
-            400,
-            "Send a file name that has only the letters A-Z, digits, spaces, dots, hyphens "
-            "and underscores.",
-        )
-    return wanted
+    # Dropping the folder would let files from two folders overwrite each other.
+    if "/" in name or "\\" in name:
+        raise HTTPException(400, "Send the file name without a folder.")
+    return clean_filename(name)
