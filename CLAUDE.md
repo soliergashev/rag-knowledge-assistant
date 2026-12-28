@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-RAG app with chat (default) and document ingestion interfaces. Config via env vars, no admin UI.
+RAG app with chat (default), document library and members interfaces. App config via env vars; admins manage people and the upload permission in the app.
 
 ## Stack
 - Frontend: React + Vite + Tailwind + shadcn/ui
@@ -13,7 +13,7 @@ RAG app with chat (default) and document ingestion interfaces. Config via env va
 - Python backend must use a `venv` virtual environment
 - No LangChain, no LangGraph - raw SDK calls only
 - Use Pydantic for structured LLM outputs
-- All tables need Row-Level Security - users only see their own data
+- All tables need Row-Level Security - users only see their workspace's documents and their own chats. Enforce every rule in the database, and test it in `backend/tests/db`
 - Stream chat responses via SSE
 - Use Supabase Realtime for ingestion status updates
 - Module 2+ uses stateless completions - store and send chat history yourself

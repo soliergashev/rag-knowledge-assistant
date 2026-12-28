@@ -1,7 +1,8 @@
 # Frontend
 
 React + TypeScript + Vite + Tailwind client: sign-in, streaming chat with
-citations, and document management with live ingestion status.
+citations, the shared document library with live ingestion status, and members
+and invitations.
 
 See the [root README](../README.md#getting-started) for full setup.
 

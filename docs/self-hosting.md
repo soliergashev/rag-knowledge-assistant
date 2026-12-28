@@ -86,8 +86,22 @@ assistant.example.com {
 Supabase's built-in email service is meant for testing and sends only a few emails an
 hour. For real use, set up your own SMTP server in the Supabase authentication settings.
 
-Anyone who can open the page can sign up. To prevent that, turn off new sign-ups in the
-Supabase authentication settings and invite users instead.
+### Decide who can use it
+
+By default, anyone who can open the page can sign up. Each new account gets its own empty
+workspace, and its questions use your AI credit. For a company, allow only invited people:
+
+1. Sign up first yourself. The first account becomes the admin.
+2. Set `ALLOW_NEW_WORKSPACES=false` in `backend/.env`, and run the start command again.
+3. Open **Members**, create an invitation link for each person, and send it to them.
+
+Strangers can still create an account, but not use the app. **Leave sign-ups turned on in
+Supabase:** invited people need them to create their account. Also leave **Confirm email**
+on. Without it, someone who gets hold of a link could sign up with the invited address
+without owning it.
+
+On the Members page, admins also change roles, remove people, and decide whether users can
+upload documents. A removed person loses access at once. The documents they uploaded stay.
 
 ## 5. Self-hosted Supabase
 
@@ -116,7 +130,11 @@ git pull
 docker compose --env-file backend/.env up --build -d
 ```
 
-Before starting the new version, run any new files in `backend/app/db/migrations/`.
+Before starting the new version, back up the database and run any new files in
+`backend/app/db/migrations/`. When `014_workspaces.sql` is run on a database that is
+already in use, every account becomes the admin of its own workspace, and keeps its
+documents and chats.
+
 Rebuild the same way after changing `SUPABASE_URL` or the anon key, because they are
 built into the website.
 
@@ -124,11 +142,26 @@ Everything worth backing up is in Supabase, plus `backend/.env`. Back up both th
 database **and** the stored files; a database backup does not contain the files. The
 containers and downloaded models can be created again.
 
+## A workspace without an admin
+
+The app does not let the last admin leave, but someone can delete that account in
+Supabase. To choose a new admin:
+
+```bash
+docker compose --env-file backend/.env exec backend python -m scripts.set_admin
+docker compose --env-file backend/.env exec backend \
+  python -m scripts.set_admin person@example.com --apply
+```
+
+The first command lists workspaces without an admin. If the person is not in the workspace
+yet, add `--workspace` and its id to the second one.
+
 ## Problems
 
 | What you see | Likely cause |
 |---|---|
 | "Add --env-file backend/.env to the command" | That option is missing from the command |
 | The backend keeps restarting | `docker compose --env-file backend/.env logs backend` shows which setting is wrong |
+| "You need an invitation" after signing in | `ALLOW_NEW_WORKSPACES` is `false`, and the person has not accepted an invitation, or was removed |
 | Local models are greyed out in the menu | Ollama is not running, or the models are not installed yet |
 | Documents show **Needs reprocessing** | The search model changed: use **Reprocess** in the library |

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/soliergashev/rag-knowledge-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/soliergashev/rag-knowledge-assistant/actions/workflows/ci.yml)
 
-A full-stack Retrieval-Augmented Generation app. Upload your documents and chat with an assistant that answers from them — with streaming responses and inline citations.
+A full-stack Retrieval-Augmented Generation app. A team shares a library of documents and chats with an assistant that answers from them — with streaming responses and inline citations.
 
 ## Features
 
@@ -14,7 +14,8 @@ A full-stack Retrieval-Augmented Generation app. Upload your documents and chat 
 - **Document labels and filters** — each document gets a summary, category, and tags; the assistant can limit a search to one category, and users can pick which documents to search.
 - **Smart re-ingestion** — content-hash deduplication and incremental updates that only re-embed changed chunks.
 - **Cloud or local models** — choose Claude, GPT, or the open models Qwen and Gemma for each question. Search can also run locally, and one setting blocks every cloud AI service. Experimental, see [local models](backend/local_models).
-- **Multi-tenant security** — Postgres Row-Level Security so users only ever see their own data.
+- **Workspaces and roles** — admins manage the shared documents and invite people with a link. Users ask questions, and can upload if an admin allows it. Chats stay private, even from admins.
+- **Multi-tenant security** — Postgres Row-Level Security keeps each workspace's documents and each person's chats apart. [Tests](backend/tests/db) run on every push and try to break each rule.
 - **Observability** — every LLM and retrieval call traced in LangSmith.
 
 ## Tech Stack
@@ -96,6 +97,17 @@ Only the Supabase **anon** key belongs in `frontend/.env`. The service-role key 
 
 Open http://localhost:5173, sign up, upload a file from [`backend/sample_docs/`](backend/sample_docs) on the Documents page, and ask about it in a new chat. Uploads can be PDF, Word (`.docx`), HTML, Markdown, or text files up to 5 MiB. Scanned PDFs need text recognition (OCR) first.
 
+You are the admin of your own workspace. To share it, open **Members**, create an invitation link, and send it to the person yourself; the app does not email it. The link works once, for 7 days, and only for the email address you entered.
+
+| | Admin | User |
+|---|---|---|
+| Ask questions, open and download documents | Yes | Yes |
+| Upload documents, and change or delete their own | Yes | If an admin allows it |
+| Change or delete anyone's documents | Yes | No |
+| Invite and remove people, change roles and settings | Yes | No |
+
+Each person belongs to one workspace. An account that already has its own documents or chats cannot join another one. Documents stay in the library when the person who uploaded them leaves.
+
 To run it with Docker, on your own server or with local models only, see [self-hosting](docs/self-hosting.md).
 
 ## Tests
@@ -103,6 +115,8 @@ To run it with Docker, on your own server or with local models only, see [self-h
 ```bash
 cd backend && source venv/bin/activate && pytest
 ```
+
+The tests of the database rules need a Postgres server, see [backend](backend/README.md#test). GitHub runs them on every push.
 
 ## Benchmark
 

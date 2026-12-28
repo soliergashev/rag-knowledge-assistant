@@ -11,11 +11,11 @@ database migrations and environment variables.
 
 | Path | Purpose |
 |------|---------|
-| `app/routers/` | HTTP endpoints: threads, messages, chat (SSE), documents, health |
-| `app/services/` | Chat tool loop, ingestion, retrieval, embeddings, hashing |
+| `app/routers/` | HTTP endpoints: threads, messages, chat (SSE), documents, workspace, invitations, health |
+| `app/services/` | Chat tool loop, ingestion, retrieval, embeddings, hashing, workspaces |
 | `app/auth/` | Supabase JWT verification |
 | `app/db/migrations/` | SQL migrations, applied in numeric order |
-| `scripts/` | One-off backfills for data created before the hash columns existed |
+| `scripts/` | Backfills after a change of the chunker or search model, and `set_admin` to recover a workspace without an admin |
 | `tests/` | Unit tests; no network access or real keys needed |
 
 ## Run
